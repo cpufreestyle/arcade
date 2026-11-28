@@ -75,6 +75,22 @@ arcade/games/<id>/  ──►  build-taptap.mjs  ──►  zip ──►  TapTa
 反过来说：**打 TapTap 包前请确认这次关闭是否也要带进正式渠道**（无版号不得内购计费，
 广告需在后台如实申报）。
 
+### 验证部署时必须知道的两个缓存点
+
+这条是本次实测踩到的，不是理论：改完推送后我用浏览器验线上，结果读到的还是旧配置，
+一度以为部署失败——**实际是 Service Worker 缓存了旧的 `game.js`**。
+
+1. **静态资源走 SWR，所以「部署后第一次访问仍是旧版，第二次才是新版」。**
+   这是 stale-while-revalidate 的固有行为（先回缓存、后台更新），不是 bug。
+   想立刻验证真实线上状态，二选一：
+   - 先注销 SW 并清缓存，再访问：
+     `navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())); caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)))`
+   - 或直接 `curl` 拉文件看内容，绕开浏览器。
+2. **GitHub Pages 自身带 `cache-control: max-age=600`**（实测响应头如此），
+   即 CDN 层最多再滞后 10 分钟。所以「刚推完立刻肉眼验」本来就不可靠。
+
+结论：验证部署一律 **curl 看文件 + 清 SW 再看行为**，别信第一次访问。
+
 ## 四、合规与风险清单（`npm run build:taptap` 自动扫描）
 
 ```bash
