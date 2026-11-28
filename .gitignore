@@ -3,3 +3,6 @@ node_modules/
 *.log
 .vscode/
 .idea/
+
+# TapTap 提审包是构建产物，不进仓库（体积大且每次提审重新打）
+dist/

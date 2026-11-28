@@ -1,0 +1,15 @@
+{
+  "name": "arcade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "小游戏合集：2048（Qwen4-Max 生成）+ 合成星核 + 糖果消消乐",
+  "type": "module",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "build:taptap": "node scripts/build-taptap.mjs",
+    "sync:check": "node scripts/sync-check.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

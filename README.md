@@ -63,6 +63,18 @@ python3 -m http.server 8792 --bind 127.0.0.1 --directory .
 3. 若该游戏带 Service Worker，确认它用相对路径注册（`register('sw.js')`），
    这样作用域会自动收敛在 `/games/xxx/` 内，不与其他游戏冲突。
 
+## TapTap 同步
+
+合成星核、糖果消消乐两款同时上架 TapTap，本仓库是它们的迭代面。
+同步规则、各款线上版本状态、合规风险清单见 **[TAPTAP_SYNC.md](TAPTAP_SYNC.md)**。
+
+```bash
+export GH_TOKEN="$(gh auth token)"
+node scripts/build-taptap.mjs --check           # 上架前合规体检
+node scripts/build-taptap.mjs starcore match3   # 产出 dist/taptap/*.zip
+node scripts/sync-check.mjs                     # arcade ↔ 源仓库 逐文件漂移检测
+```
+
 ## 已验证项
 
 在 320×568 / 393×852 / 430×932 / 1280×800 四档视口、真触摸事件模拟下：
