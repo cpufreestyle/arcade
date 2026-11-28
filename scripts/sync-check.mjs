@@ -40,6 +40,12 @@ const SANCTIONED = {
     repo:   "cd3fe2e17a2832fd626aab4350186ebb",   // 源仓库当时的 game.js
     why: "arcade 内 AD_CONFIG.provider='mock' / enabled=false；源仓库保留 GameDistribution 真实接入",
     doc: "TAPTAP_SYNC.md"
+  },
+  "cpufreestyle/starcore-merge-h5:js/shop.js": {
+    arcade: "29d342db56918d627b51a538b9613d56",   // 加 PAY_ENABLED=false 的 arcade 副本
+    repo:   "3a492ede1e02bb158b71a9a6d7abb1cb",   // 源仓库当时的 shop.js
+    why: "arcade 内 PAY_ENABLED=false，收起「💎 星核币」人民币充值区块；源仓库保留付费入口",
+    doc: "TAPTAP_SYNC.md"
   }
 };
 

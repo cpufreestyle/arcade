@@ -10,6 +10,15 @@
   console.log('[Shop] Running in ' + (isNative ? 'Native Android' : 'H5 Browser') + ' mode');
 
   // === 配置 ===
+  /* [arcade 专用差异] 合集页面不出现任何真钱入口。
+   * 星核商店里只有「💎 星核币」那一档是人民币计价（¥6 / ¥25 / ¥50 / ¥128），
+   * 通行证与皮肤花的是游戏内金币，不属于付费墙，因此保留。
+   * 关掉的原因：本合集无版号、无支付资质，源码里 API_BASE 为空时会直接走
+   * simulatePayment() 弹出假的「支付成功」——对外分享页面上摆假的微信/支付宝
+   * 支付界面，既有合规风险也容易被当成真能充值。
+   * 源仓库 starcore-merge-h5 保持不变。差异已登记在 scripts/sync-check.mjs。 */
+  const PAY_ENABLED = false;
+
   const CONFIG = {
     API_BASE: '',        // 服务端 API（可选）
     CSJ_AD_SLOT: '',     // 穿山甲广告位 ID（原生模式由 Android 端配置）
@@ -316,6 +325,7 @@
   ];
 
   function buyCoins(packId) {
+    if (!PAY_ENABLED) { toast('此版本不含充值功能'); return; }
     const pack = COIN_PACKS.find(p => p.id === packId);
     if (!pack) return;
 
@@ -738,7 +748,12 @@
     }
 
     const coinsEl = document.getElementById('shopCoins');
-    if (coinsEl) {
+    if (coinsEl && !PAY_ENABLED) {
+      // 连同「💎 星核币」小节标题一起收起，不留空壳
+      const sec = coinsEl.closest('.shop-section');
+      if (sec) sec.style.display = 'none';
+      coinsEl.innerHTML = '';
+    } else if (coinsEl) {
       coinsEl.innerHTML = COIN_PACKS.map(p =>
         '<div class="shop-item" data-coin="' + p.id + '">' +
         (p.badge ? '<span class="shop-item-badge">' + p.badge + '</span>' : '') +
