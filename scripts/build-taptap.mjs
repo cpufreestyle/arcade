@@ -5,7 +5,7 @@
 //   · zip 内必须使用正斜杠路径 + 显式目录条目 + UTF-8 文件名标志，
 //     否则 TapTap 解析报「压缩包根目录包含 N 个文件或目录」；
 //   · 必须是**单一根目录**结构；
-//   · 不得混入 APK / 录屏视频 / 宣传大图（那些走「游戏素材」入口上传，不进包体）。
+//   · 不得混入 APK / 录屏视频 / 宣传大图 / 商店截图素材（materials/，走「游戏素材」入口上传）。
 //
 // 用法：
 //   node scripts/build-taptap.mjs                 # 打全部三个已登记目标
@@ -205,7 +205,9 @@ function collect(target) {
   } else {
     const walk = (d) => {
       for (const name of require_readdir(d)) {
-        if (name === "node_modules" || name === "dist" || name === ".git") continue;
+        // 素材与构建产物不打进游戏包：materials/ 是商店截图（~8MB），迁移进仓库后
+        // 若不排除，整包 target 会把它们全部塞进 TapTap 提审 zip。
+        if (["node_modules","dist",".git","materials","screenshots"].includes(name)) continue;
         const p = join(d, name);
         if (statSync(p).isDirectory()) walk(p);
         else {
@@ -251,7 +253,7 @@ for (const k of keys) {
     entries.push({ name: t.prefix + f.rel, data: f.data });
   }
   const zipEntries = [...[...dirs].sort().map(d => ({ name: d, data: Buffer.alloc(0) })), ...entries];
-  const out = join(distDir, `${k === "." ? "arcade" : "arcade-" + k}-v${pkg.version}.zip`);
+  const out = join(distDir, `arcade-${t.id === "." ? "bundle" : t.id}-v${pkg.version}.zip`);
   const n = buildZip(zipEntries, out);
   console.log(`→ ${relative(root, out)}  (${n} 条目, ${statSync(out).size} B)`);
   console.log("  提审位置：游戏包管理 → 小游戏管理 上传 zip；再回「游戏下载和获取 → H5小游戏」选中该包体（两步都不能漏）");

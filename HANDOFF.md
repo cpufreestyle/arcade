@@ -1,8 +1,37 @@
 # HANDOFF · 工位抽屉（arcade）
 
 > 本仓库的交接真源。**开工先读这份 + `TAPTAP_SYNC.md`**；收工在顶部 prepend 日期段。
+> 仓库物理位置：`~/AI Shared/repo/arcade`（2026-11-28 迁移，见当日段）。
 > 与其它文档的分工：`README.md` = 架构与怎么做；`TAPTAP_SYNC.md` = 版本台账与平台合规；
 > 本文件 = 状态快照、决策依据、踩过的坑。
+
+---
+
+## 2026-11-28（晚）· 目录迁移到 repo + 打包修复
+
+**物理位置（真源变更）**：本仓库已从一次性工作区迁移至 `~/AI Shared/repo/arcade`
+（原子移动，`git fsck` 干净）。旧工作区 `outputs/arcade`、`outputs/taptap-materials`
+均不存在；`outputs/` 只剩 B 站投稿交付物（index/README/posting/shot1~3），那是存档，别动。
+
+本轮做的事：
+1. **迁移后重打提审包**，并修了两个自己引入的问题：
+   - 整包 target 递归遍历根目录，把 ~8.4MB 的 `materials/` 商店截图打进了 zip
+     （9738KB → 排除目录后 1149KB）。排除清单见 build-taptap.mjs `collect()`。
+   - 产物命名 `arcade-arcade-*` 拼接重复：根 target 的 key 是字符串 `arcade`，
+     而目录标识在 `t.id`（`.`），判名必须用 `t.id`。现产物：
+     `arcade-starcore / arcade-match3 / arcade-bundle`（均 `unzip -t` 通过、
+     单一根目录、包内复验 `AD_ENABLED=false` / `PAY_ENABLED=false` / match3 `mock` ）。
+2. **materials 的 gitignore 策略**：内容忽略（体积大可复现）但 `!materials/README.md`
+   反选入库——采集注意事项是文档。注意 git 不能对被忽略的*目录本身*反选，
+   必须写 `materials/*` + `!materials/README.md` 两行。
+3. **修发现 1**：本地 `~/AI Shared/repo/match3-game` 的 `sw.js` 还停在旧 v11
+   （之前的 sw 回流只到了 GitHub）。已 `--ff-only` 同步到 `dd79817`，本地 md5
+   `6287dac3…` 与 arcade 副本、远端三方一致；其工作区未提交的截图/文档改动原样保留。
+4. 本地副本盘点：`PuzzleGameUnity` 与远端同步（dirty 7 处是进行中改动，未动）；
+   starcore-merge-h5、qwen4-2048 **没有本地副本**，改动只能走 GitHub API / clone。
+
+**发现 2（未动工）**：`PuzzleGameUnity/Builds/WeChatMiniGame/` 已有 WebGL 构建产物，
+第四款入合集不需要 Unity 重新导出——但首包体积与「点开即玩」的取舍仍待拍板。
 
 ---
 
@@ -10,7 +39,7 @@
 
 ### 一句话状态
 
-合集已上线并跑通全流程：`https://cpufreestyle.github.io/arcade/`（`arcade@de37175`，Pages built，
+合集已上线并跑通全流程：`https://cpufreestyle.github.io/arcade/`（当时 `arcade@de37175`，Pages built，
 线上内容已 curl 复核）。三款游戏真触摸可玩，合集内已剥离全部商业化（付费 + 广告），
 TapTap 提审包已重打并复验，B 站活动稿件已发布且评论补齐双链接。
 
@@ -18,7 +47,7 @@ TapTap 提审包已重打并复验，B 站活动稿件已发布且评论补齐�
 
 | 仓库 | 角色 | 状态 |
 |---|---|---|
-| `cpufreestyle/arcade` | 合集，迭代主面 | 线上运行，HEAD `de37175` |
+| `cpufreestyle/arcade` | 合集，迭代主面 | 线上运行，本地 `~/AI Shared/repo/arcade`，HEAD 见顶部段 |
 | `cpufreestyle/qwen4-2048` | B 站 #给Qwen4派个活# 活动稿 | **冻结，禁止改动**（md5 `4225ab9b4c17fa2d4737adfca617f18e`，三处副本一致） |
 | `cpufreestyle/starcore-merge-h5` | 星核源仓库（TapTap 889164） | 未改；`package.json` 1.5.0 但线上仍是 v1.4.1 |
 | `cpufreestyle/match3-game` | 消消乐源仓库（TapTap 909116） | 已回流 sw 修复 `dd79817` |

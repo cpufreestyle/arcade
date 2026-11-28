@@ -173,7 +173,7 @@ zip 约束（已由 `build-taptap.mjs` 保证并实测 `unzip -t` 通过）：
 - 合成星核：最近的一对 mad 29.7 → 无重复风险
 - 糖果消消乐：最近的一对 mad 15.7 → 无重复风险
 
-清单与采集注意事项见 `../taptap-materials/README.md`。
+清单与采集注意事项见 `materials/README.md`。
 这一项正是 match3 上次提审被智能预审提示「截图存在重复图片」的直接对策。
 
 **尚未采集**：消消乐的签到界面（该版本 DOM 中无 `checkin-btn` 入口）。

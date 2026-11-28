@@ -6,3 +6,9 @@ node_modules/
 
 # TapTap 提审包是构建产物，不进仓库（体积大且每次提审重新打）
 dist/
+
+# 商店截图素材：由 scripts/taptap/shoot.mjs 生成，可复现，且体积大（~8MB）
+# 但采集注意事项（materials/README.md）是文档，必须入库——git 不能对被忽略
+# 目录做反选，所以忽略目录内容而非目录本身
+materials/*
+!materials/README.md

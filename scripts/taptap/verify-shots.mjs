@@ -13,11 +13,11 @@
 //
 // 用法：
 //   node scripts/taptap/verify-shots.mjs <serveBaseUrl> <urlPath>
-//   例： node scripts/taptap/verify-shots.mjs http://127.0.0.1:8794 taptap-materials/starcore
+//   例： node scripts/taptap/verify-shots.mjs http://127.0.0.1:8794 materials/starcore
 import path from 'node:path';
 
 const SERVE = process.argv[2] || 'http://127.0.0.1:8794';
-const SUB = process.argv[3] || 'taptap-materials/starcore';
+const SUB = process.argv[3] || 'materials/starcore';
 const DEBUG = process.env.CDP_URL || 'http://127.0.0.1:9222';
 
 const targets = await (await fetch(`${DEBUG}/json/list`)).json();
