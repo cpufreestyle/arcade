@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- viewport-fit + user-scalable=no：避免手机双击缩放干扰滑动 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>2048 · 深色版</title>
+<style>
+/* ============ 主题变量（深色配色） ============ */
+:root{
+  --bg:#0e1016; --panel:#171b26; --board:#1b2030; --cell:#242a3b;
+  --text:#e7ecf7; --muted:#8b95ad; --accent:#5b8cff; --radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;padding:18px 14px calc(18px + env(safe-area-inset-bottom));
+  background:radial-gradient(1100px 620px at 50% -12%,#1d2334 0%,var(--bg) 62%);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  display:flex;justify-content:center;align-items:flex-start;
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+}
+.wrap{width:min(94vw,460px)}
+
+/* ============ 顶部：标题 / 分数 / 按钮 ============ */
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}
+h1{margin:0;font-size:36px;letter-spacing:1px;
+   background:linear-gradient(90deg,#7aa2ff,#b07aff 55%,#4fd0a0);
+   -webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.scores{display:flex;gap:8px;position:relative}
+.score-box{position:relative;min-width:78px;padding:7px 10px;border-radius:12px;
+  background:var(--panel);border:1px solid #262d40;text-align:center}
+.score-box .label{display:block;font-size:11px;color:var(--muted)}
+.score-box .val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+/* 加分飘字 */
+.gain{position:absolute;left:0;right:0;top:4px;text-align:center;color:#7ee7b8;
+  font-weight:700;font-size:15px;pointer-events:none;animation:gain .7s ease-out forwards}
+@keyframes gain{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-26px)}}
+
+.toolbar{display:flex;gap:8px;margin-bottom:12px}
+button{
+  flex:1;padding:11px 12px;font-size:14px;font-weight:600;color:var(--text);
+  background:var(--panel);border:1px solid #2b3348;border-radius:12px;cursor:pointer;
+  transition:transform .12s ease,background .2s ease,opacity .2s ease;
+}
+button:hover:not(:disabled){background:#212840}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.38;cursor:not-allowed}
+button.primary{background:linear-gradient(135deg,#4a6cf7,#7a5bf0);border-color:transparent}
+button.primary:hover{background:linear-gradient(135deg,#5b7bff,#8a6bff)}
+
+/* ============ 棋盘 ============ */
+.board{
+  position:relative;width:100%;aspect-ratio:1/1;background:var(--board);
+  border-radius:18px;border:1px solid #262d40;overflow:hidden;
+  touch-action:none; /* 关键：禁用浏览器手势，交给 JS 处理滑动 */
+  box-shadow:0 18px 40px rgba(0,0,0,.45);
+}
+.grid-bg,.tiles{position:absolute;inset:0}
+.cell{position:absolute;background:var(--cell);border-radius:var(--radius)}
+.tile{
+  position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;
+  border-radius:var(--radius);font-weight:800;color:#fff;z-index:2;
+  background:#333a4d;will-change:transform;
+  transition:transform .12s ease-in-out, background .15s linear; /* 滑动过渡 */
+}
+.tile.ghost{z-index:1}                 /* 被吃掉的方块：滑到目标后移除 */
+.tile.spawn{animation:spawn .17s ease-out}          /* 新方块弹出 */
+.tile.pop{animation:pop .18s ease-in-out .09s}      /* 合并方块回弹（延迟到滑动结束） */
+@keyframes spawn{from{transform:var(--pos) scale(.1);opacity:0}to{transform:var(--pos) scale(1);opacity:1}}
+@keyframes pop{0%{transform:var(--pos) scale(1)}50%{transform:var(--pos) scale(1.18)}100%{transform:var(--pos) scale(1)}}
+
+/* ============ 结束 / 胜利遮罩 ============ */
+.overlay{
+  position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:6px;text-align:center;
+  background:rgba(12,15,23,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  opacity:0;pointer-events:none;transition:opacity .28s ease;
+}
+.overlay.show{opacity:1;pointer-events:auto}
+.overlay .emoji{font-size:40px}
+.overlay h2{margin:2px 0;font-size:26px}
+.overlay p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.overlay .row{display:flex;gap:8px;width:76%}
+.tips{margin:12px 2px 0;font-size:12px;line-height:1.7;color:var(--muted)}
+kbd{background:#222a3d;border:1px solid #313a52;border-radius:5px;padding:1px 5px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>2048</h1><p class="sub">合并相同数字，冲击 2048！</p></div>
+    <div class="scores">
+      <div class="score-box" id="scoreBox"><span class="label">分数</span><span class="val" id="score">0</span></div>
+      <div class="score-box"><span class="label">最高分</span><span class="val" id="best">0</span></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button id="undoBtn" disabled>↩ 撤销一步</button>
+    <button id="newBtn" class="primary">⟳ 重新开始</button>
+  </div>
+
+  <div class="board" id="board">
+    <div class="grid-bg" id="gridBg"></div>
+    <div class="tiles" id="tileLayer"></div>
+    <div class="overlay" id="overlay">
+      <div class="emoji" id="ovEmoji">🎉</div>
+      <h2 id="ovTitle">你赢了！</h2>
+      <p id="ovDesc"></p>
+      <div class="row">
+        <button id="ovContinue">继续挑战</button>
+        <button id="ovRestart" class="primary">重新开始</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="tips">
+    电脑：<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动，<kbd>Z</kbd> 撤销，<kbd>R</kbd> 重开。<br>
+    手机：在棋盘上向任意方向滑动。撤销可连续多步，分数同步回退（最高分保留）。
+  </p>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 常量与状态 ================= */
+const SIZE = 4, WIN_VALUE = 2048, MAX_UNDO = 50;
+const BEST_KEY = 'dark2048_best';
+
+const board   = document.getElementById('board');
+const gridBg  = document.getElementById('gridBg');
+const layer   = document.getElementById('tileLayer');
+const scoreEl = document.getElementById('score');
+const bestEl  = document.getElementById('best');
+const scoreBox= document.getElementById('scoreBox');
+const undoBtn = document.getElementById('undoBtn');
+const newBtn  = document.getElementById('newBtn');
+const overlay = document.getElementById('overlay');
+const ovEmoji = document.getElementById('ovEmoji');
+const ovTitle = document.getElementById('ovTitle');
+const ovDesc  = document.getElementById('ovDesc');
+const ovCont  = document.getElementById('ovContinue');
+const ovRest  = document.getElementById('ovRestart');
+
+let tiles = [];        // 存活方块 [{id,v,r,c,isNew,merged}]
+let uid = 1;           // 自增 id，用于 DOM 复用（保证动画连续）
+let score = 0, best = 0;
+let won = false;       // 本局是否已达成 2048
+let keepPlaying = false; // 胜利后选择「继续挑战」
+let over = false;      // 是否死局
+let history = [];      // 撤销栈（移动前的完整快照）
+const els = new Map(); // id -> DOM 元素
+
+/* ================= localStorage 安全读写 =================
+   边界：隐私模式 / 禁用存储会抛异常；读到的值可能是脏数据 */
+function loadBest(){
+  try{
+    const n = parseInt(localStorage.getItem(BEST_KEY), 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }catch(e){ return 0; }
+}
+function saveBest(){
+  try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){/* 忽略：降级为内存记录 */}
+}
+
+/* ================= 布局（像素级计算，自适应缩放） ================= */
+let M = {gap:0, cell:0};
+const bgCells = [];
+for(let i=0;i<SIZE*SIZE;i++){
+  const d = document.createElement('div');
+  d.className = 'cell'; gridBg.appendChild(d); bgCells.push(d);
+}
+function measure(){
+  const w = board.clientWidth || 320;      // 边界：极端情况下宽度为 0 时兜底
+  const gap = w * 0.026;
+  M = {gap, cell:(w - gap*(SIZE+1)) / SIZE};
+}
+const posOf = (r,c) => ({x: M.gap + c*(M.cell+M.gap), y: M.gap + r*(M.cell+M.gap)});
+
+function paintBg(){
+  bgCells.forEach((d,i)=>{
+    const p = posOf(Math.floor(i/SIZE), i%SIZE);
+    d.style.width = d.style.height = M.cell+'px';
+    d.style.transform = `translate(${p.x}px,${p.y}px)`;
+  });
+}
+/* 不同数值配色（深色底 + 高饱和强调色） */
+const SKIN = {
+  2:['#333a4d','#d8dff0'], 4:['#3d4763','#e6ecfb'], 8:['#4a5bb5','#fff'],
+  16:['#5b6fd6','#fff'], 32:['#7a5bd6','#fff'], 64:['#9b4fd0','#fff'],
+  128:['#d94f8a','#fff'], 256:['#e0574f','#fff'], 512:['#e08a3c','#fff'],
+  1024:['#d9b13c','#20242f'], 2048:['#4fd0a0','#10241d']
+};
+function styleTile(el, v){
+  const s = SKIN[v] || ['#2ee6c5','#0d2320'];
+  el.style.background = s[0];
+  el.style.color = s[1];
+  el.style.boxShadow = v>=128 ? `0 0 18px ${s[0]}66` : 'none';
+  const len = String(v).length;
+  el.style.fontSize = (M.cell * (len<=2 ? .44 : len===3 ? .36 : len===4 ? .29 : .23)) + 'px';
+}
+function placeTile(el, r, c){
+  const p = posOf(r,c);
+  const t = `translate(${p.x}px,${p.y}px)`;
+  el.style.width = el.style.height = M.cell+'px';
+  el.style.setProperty('--pos', t);  // 供 spawn/pop 关键帧复用，避免动画覆盖位移
+  el.style.transform = t;
+}
+
+/* ================= 渲染 ================= */
+function makeTile(v,r,c,isNew){ return {id:uid++, v, r, c, isNew:!!isNew, merged:false}; }
+
+function createEl(tile, animate){
+  const el = document.createElement('div');
+  el.className = 'tile';
+  el.textContent = tile.v;
+  el.dataset.v = tile.v;
+  styleTile(el, tile.v);
+  placeTile(el, tile.r, tile.c);
+  layer.appendChild(el);
+  els.set(tile.id, el);
+  if(animate && tile.isNew){
+    el.classList.add('spawn');
+    setTimeout(()=>el.classList.remove('spawn'), 200);
+  }
+  return el;
+}
+
+/* 增量渲染：按 id 复用元素，连续快速按键也不会残留幽灵方块 */
+function render(ghosts){
+  // 1) 被合并掉的旧方块：先滑到目标格，过渡结束后删除
+  (ghosts||[]).forEach(g=>{
+    const el = els.get(g.id);
+    els.delete(g.id);
+    if(!el) return;
+    el.classList.add('ghost');
+    placeTile(el, g.r, g.c);
+    setTimeout(()=>el.remove(), 150);
+  });
+  // 2) 存活方块
+  tiles.forEach(t=>{
+    let el = els.get(t.id);
+    if(!el){ createEl(t, true); }
+    else{
+      if(el.dataset.v !== String(t.v)){ el.dataset.v = t.v; el.textContent = t.v; styleTile(el, t.v); }
+      placeTile(el, t.r, t.c);
+      if(t.merged){
+        el.classList.remove('pop'); void el.offsetWidth; // 强制重排以重启动画
+        el.classList.add('pop');
+        setTimeout(()=>el.classList.remove('pop'), 300);
+      }
+    }
+    t.isNew = false; t.merged = false;
+  });
+}
+/* 全量重建：撤销 / 重开 / 初始化时使用（无弹出动画，避免视觉噪音） */
+function rebuild(){
+  layer.innerHTML = ''; els.clear();
+  tiles.forEach(t=>createEl(t,false));
+}
+function relayout(){ measure(); paintBg(); tiles.forEach(t=>{ const el=els.get(t.id); if(el){ styleTile(el,t.v); placeTile(el,t.r,t.c);} }); }
+
+/* ================= 棋盘工具 ================= */
+function toGrid(){
+  const g = Array.from({length:SIZE},()=>Array(SIZE).fill(null));
+  tiles.forEach(t=>{ g[t.r][t.c] = t; });
+  return g;
+}
+function emptyCells(g){
+  const list=[];
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++) if(!g[r][c]) list.push([r,c]);
+  return list;
+}
+/* 只在空格中随机生成；无空格直接返回，杜绝死循环 */
+function spawn(){
+  const g = toGrid(), free = emptyCells(g);
+  if(!free.length) return null;
+  const [r,c] = free[Math.floor(Math.random()*free.length)];
+  const t = makeTile(Math.random()<0.9 ? 2 : 4, r, c, true);
+  tiles.push(t);
+  return t;
+}
+/* 死局判定：满盘 且 任意相邻都不相等（满盘但可合并 ≠ 结束） */
+function isGameOver(){
+  const g = toGrid();
+  if(emptyCells(g).length) return false;
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+    const v = g[r][c].v;
+    if(c+1<SIZE && g[r][c+1].v===v) return false;
+    if(r+1<SIZE && g[r+1][c].v===v) return false;
+  }
+  return true;
+}
+
+/* ================= 核心移动 ================= */
+const VEC = {up:[-1,0], down:[1,0], left:[0,-1], right:[0,1]};
+function move(dir){
+  if(over || overlay.classList.contains('show')) return; // 遮罩期间禁止操作
+  const [dr,dc] = VEC[dir];
+  const g = toGrid();
+  const rows = [...Array(SIZE).keys()], cols = [...Array(SIZE).keys()];
+  if(dr === 1) rows.reverse();   // 向下：从最下开始遍历
+  if(dc === 1) cols.reverse();   // 向右：从最右开始遍历
+
+  let moved = false, gained = 0;
+  const ghosts = [];
+
+  rows.forEach(r=>cols.forEach(c=>{
+    const tile = g[r][c];
+    if(!tile) return;
+    let nr = r, nc = c, merged = false;
+    while(true){
+      const tr = nr+dr, tc = nc+dc;
+      if(tr<0||tr>=SIZE||tc<0||tc>=SIZE) break;
+      const next = g[tr][tc];
+      if(!next){ nr=tr; nc=tc; continue; }          // 空格：继续滑行
+      if(next.v === tile.v && !next.merged){        // 同值且本轮未合并过 → 合并
+        g[r][c] = null;
+        next.v *= 2; next.merged = true;            // 目标方块翻倍并锁定
+        gained += next.v;
+        tile.r = tr; tile.c = tc; ghosts.push(tile);// 源方块滑过去后消失
+        moved = true; merged = true;
+      }
+      break;
+    }
+    if(!merged && (nr!==r || nc!==c)){              // 仅位移
+      g[r][c] = null; g[nr][nc] = tile;
+      tile.r = nr; tile.c = nc; moved = true;
+    }
+  }));
+
+  if(!moved) return; // 边界：无效移动 → 不生成新块、不加分、不入撤销栈
+
+  pushHistory();                       // 先存「移动前」快照（此时分数尚未变化）
+  tiles = tiles.filter(t=>ghosts.indexOf(t) === -1);
+  addScore(gained);
+  spawn();
+  render(ghosts);
+  updateUI();
+
+  // 胜利判定：首次达到 2048 且未选择继续
+  if(!won && tiles.some(t=>t.v >= WIN_VALUE)){
+    won = true;
+    if(!keepPlaying) showOverlay('win');
+  }
+  if(isGameOver()){ over = true; showOverlay('over'); }
+  updateUI();
+}
+
+/* ================= 分数 ================= */
+function addScore(n){
+  if(n<=0) return;
+  score += n;
+  if(score > best){ best = score; saveBest(); }
+  const g = document.createElement('div');
+  g.className='gain'; g.textContent='+'+n;
+  scoreBox.appendChild(g);
+  setTimeout(()=>g.remove(), 700);
+}
+
+/* ================= 撤销 ================= */
+function snapshot(){
+  return {
+    cells: tiles.map(t=>({v:t.v, r:t.r, c:t.c})),
+    score, won, keepPlaying, over
+  };
+}
+function pushHistory(){
+  history.push(snapshot());
+  if(history.length > MAX_UNDO) history.shift(); // 限制内存
+}
+function undo(){
+  if(!history.length) return;
+  const s = history.pop();
+  tiles = s.cells.map(o=>makeTile(o.v,o.r,o.c,false));
+  score = s.score;                 // 分数精确回退（最高分是历史记录，不回退）
+  won = s.won; keepPlaying = s.keepPlaying; over = s.over;
+  hideOverlay();
+  rebuild();
+  if(over) showOverlay('over');    // 撤销回到死局状态时如实还原
+  updateUI();
+}
+
+/* ================= 遮罩 / UI ================= */
+function showOverlay(type){
+  if(type === 'win'){
+    ovEmoji.textContent='🎉'; ovTitle.textContent='你赢了！';
+    ovDesc.textContent='达成 2048，当前分数 '+score+'，可以继续冲击更高分。';
+    ovCont.style.display='';
+  }else{
+    ovEmoji.textContent='💀'; ovTitle.textContent='游戏结束';
+    ovDesc.textContent='没有可移动的方块了，本局得分 '+score+'。';
+    ovCont.style.display='none';
+  }
+  overlay.classList.add('show');
+}
+function hideOverlay(){ overlay.classList.remove('show'); }
+function updateUI(){
+  scoreEl.textContent = score;
+  bestEl.textContent  = best;
+  undoBtn.disabled = history.length === 0;
+}
+
+/* ================= 新游戏 ================= */
+function newGame(){
+  tiles = []; uid = 1; score = 0;
+  won = false; keepPlaying = false; over = false;
+  history = [];
+  hideOverlay();
+  measure(); paintBg();
+  layer.innerHTML=''; els.clear();
+  spawn(); spawn();
+  rebuild();
+  updateUI();
+}
+
+/* ================= 输入：键盘 ================= */
+const KEYMAP = {
+  ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
+  w:'up', s:'down', a:'left', d:'right', W:'up', S:'down', A:'left', D:'right'
+};
+window.addEventListener('keydown', e=>{
+  if(e.ctrlKey || e.metaKey || e.altKey) return; // 不劫持浏览器快捷键
+  const dir = KEYMAP[e.key];
+  if(dir){ e.preventDefault(); move(dir); return; } // 阻止方向键滚动页面
+  if(e.key==='z' || e.key==='Z'){ e.preventDefault(); undo(); }
+  if(e.key==='r' || e.key==='R'){ e.preventDefault(); newGame(); }
+}, {passive:false});
+
+/* ================= 输入：触屏滑动 ================= */
+let sx=0, sy=0, tracking=false;
+board.addEventListener('touchstart', e=>{
+  if(e.touches.length !== 1){ tracking=false; return; } // 忽略多指（缩放等）
+  tracking = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+}, {passive:true});
+board.addEventListener('touchmove', e=>{
+  if(tracking) e.preventDefault(); // 阻止页面滚动 / 下拉刷新
+}, {passive:false});
+board.addEventListener('touchend', e=>{
+  if(!tracking) return;
+  tracking = false;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - sx, dy = t.clientY - sy;
+  const threshold = Math.max(18, board.clientWidth * 0.05); // 防误触
+  if(Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
+  // 取主轴方向，斜向滑动也能正确识别
+  move(Math.abs(dx) > Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'down':'up'));
+}, {passive:true});
+board.addEventListener('touchcancel', ()=>{ tracking=false; }, {passive:true});
+
+/* 桌面鼠标拖拽（便于调试，可与键盘并存） */
+let mx=0,my=0,mdrag=false;
+board.addEventListener('mousedown', e=>{ mdrag=true; mx=e.clientX; my=e.clientY; });
+window.addEventListener('mouseup', e=>{
+  if(!mdrag) return; mdrag=false;
+  const dx=e.clientX-mx, dy=e.clientY-my;
+  if(Math.max(Math.abs(dx),Math.abs(dy)) < 24) return;
+  move(Math.abs(dx)>Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'down':'up'));
+});
+
+/* ================= 按钮 ================= */
+undoBtn.addEventListener('click', undo);
+newBtn.addEventListener('click', newGame);
+ovRest.addEventListener('click', newGame);
+ovCont.addEventListener('click', ()=>{ keepPlaying = true; hideOverlay(); });
+
+/* ================= 尺寸变化 ================= */
+window.addEventListener('resize', relayout);
+window.addEventListener('orientationchange', ()=>setTimeout(relayout, 200));
+if(window.ResizeObserver) new ResizeObserver(relayout).observe(board);
+
+/* ================= 启动 ================= */
+best = loadBest();
+newGame();
+})();
+</script>
+</body>
+</html>

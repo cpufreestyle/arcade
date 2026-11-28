@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- viewport-fit=cover 配合 safe-area，适配刘海屏；user-scalable=no 防止按钮连点触发缩放 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e1016">
+<title>小游戏合集 · Arcade</title>
+<style>
+/* ========== 设计变量：与 games/2048 保持同一套深色配色 ========== */
+:root{
+  --bg:#0e1016; --panel:#171b26; --panel2:#1b2030; --cell:#242a3b;
+  --line:#262d40; --text:#e7ecf7; --muted:#8b95ad; --accent:#5b8cff;
+  --radius:14px;
+  /* iOS 安全区，不支持 env() 的浏览器退回 0 */
+  --sa-top:env(safe-area-inset-top,0px);
+  --sa-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;overflow:hidden;               /* 滚动交给内部容器，避免整页被拖动 */
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:radial-gradient(1100px 620px at 50% -12%,#1d2334 0%,var(--bg) 62%);
+  color:var(--text);
+  /* 禁掉系统手势对合页的干扰：下拉刷新、双击缩放 */
+  overscroll-behavior:none;touch-action:manipulation;
+  user-select:none;-webkit-user-select:none;
+}
+/* dvh 更准（含移动地址栏收起），不支持时 vh 兜底 */
+.shell{height:100vh;height:100dvh;display:flex;flex-direction:column}
+
+/* ========== 游戏库 ========== */
+.lib{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+     padding:calc(18px + var(--sa-top)) 16px calc(20px + var(--sa-bottom))}
+.brand{display:flex;align-items:baseline;gap:9px;margin:0 2px}
+.brand h1{margin:0;font-size:22px;letter-spacing:.5px}
+.brand span{font-size:12px;color:var(--muted)}
+.sub{margin:6px 2px 0;font-size:12px;color:var(--muted);line-height:1.6}
+
+/* 继续上次：仅在玩过之后出现 */
+.resume{display:none;margin:16px 0 4px;width:100%;padding:14px 16px;
+  align-items:center;justify-content:space-between;gap:12px;
+  background:linear-gradient(90deg,rgba(91,140,255,.16),rgba(91,140,255,.05));
+  border:1px solid #2c3550;border-radius:var(--radius);cursor:pointer;color:var(--text);
+
+  font-size:14px;font-weight:600;text-align:left;font-family:inherit}
+.resume.on{display:flex}
+.resume small{display:block;font-weight:400;font-size:11px;color:var(--muted);margin-top:3px}
+.resume .go{flex:none;color:var(--accent);font-size:13px}
+
+.grid{display:grid;gap:12px;margin-top:16px;
+      /* 手机单列，宽屏自动两列，避免卡片在桌面被拉得过宽 */
+      grid-template-columns:1fr}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}
+                         .lib{max-width:760px;margin:0 auto;width:100%}}
+
+.card{display:flex;align-items:center;gap:14px;padding:15px 16px;text-align:left;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  color:var(--text);cursor:pointer;font-family:inherit;width:100%;
+  transition:transform .12s ease,border-color .12s ease;min-height:78px}
+.card:active{transform:scale(.985);border-color:var(--accent)}
+.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ico{flex:none;width:50px;height:50px;display:grid;place-items:center;font-size:26px;
+  border-radius:13px;background:var(--panel2);border:1px solid var(--line)}
+.meta{flex:1;min-width:0}
+.name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desc{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stat{display:flex;gap:12px;margin-top:7px;font-size:11px;color:var(--muted)}
+.stat b{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.chev{flex:none;color:var(--muted);font-size:18px}
+
+.foot{margin:20px 2px 0;font-size:11px;line-height:1.8;color:#5f6880}
+.foot a{color:var(--muted)}
+
+/* ========== 游玩视图（iframe 隔离） ========== */
+.stage{position:fixed;inset:0;display:none;flex-direction:column;
+       background:var(--bg);padding-top:var(--sa-top)}
+.stage.on{display:flex}
+.bar{flex:none;height:56px;display:flex;align-items:center;gap:8px;padding:0 8px;
+     background:var(--panel);border-bottom:1px solid var(--line)}
+/* 触控目标统一到 44px（Apple HIG / WCAG 2.5.5 下限），手指不误触 */
+.bar button{height:44px;min-width:44px;padding:0 13px;font-size:13px;font-weight:600;
+  color:var(--text);background:var(--panel2);border:1px solid var(--line);
+  border-radius:10px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px}
+.bar button:active{border-color:var(--accent)}
+.bar .title{flex:1;min-width:0;font-size:14px;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+/* 游戏本体放在 iframe 内：各自独立的 DOM / 全局变量 / 定时器 / Service Worker，
+   互不污染，也保证每款仍可被单独直接访问与迭代 */
+#frame{flex:1;width:100%;border:0;background:#0e1016;display:block}
+/* 提示层：加载失败时给出重试入口，不让用户对着空白 */
+.hint{position:absolute;inset:56px 0 0;display:none;place-items:center;
+  background:rgba(14,16,22,.94);text-align:center;padding:24px}
+.hint.on{display:grid}
+.hint p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.7}
+.hint button{padding:11px 20px;font-size:14px;font-weight:600;color:#fff;
+  background:var(--accent);border:0;border-radius:11px;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- ================= 游戏库 ================= -->
+  <main class="lib" id="lib">
+    <div class="brand"><h1>小游戏合集</h1><span>Arcade</span></div>
+    <p class="sub">三款单页小游戏合并在同一仓库迭代，键盘 / 触屏双支持，进度各自独立保存在本机。</p>
+
+    <button class="resume" id="resumeBtn" type="button">
+      <span>继续上次<small id="resumeSub"></small></span><span class="go">打开 ›</span>
+    </button>
+
+    <div class="grid" id="grid"></div>
+
+    <p class="foot">
+      2048 由 Qwen4-Max 单次生成（零外部依赖），另含合成星核、糖果消消乐。<br>
+      每款游戏也可单独访问：<code>/games/2048/</code> · <code>/games/starcore/</code> · <code>/games/match3/</code>
+    </p>
+  </main>
+</div>
+
+<!-- ================= 游玩视图 ================= -->
+<div class="stage" id="stage">
+  <div class="bar">
+    <button type="button" id="backBtn" aria-label="返回游戏库">‹ 游戏库</button>
+    <div class="title" id="stageTitle"></div>
+    <button type="button" id="fsBtn" aria-label="全屏">⛶</button>
+  </div>
+  <iframe id="frame" title="游戏画面" allow="fullscreen; autoplay"></iframe>
+  <div class="hint" id="hint">
+    <div>
+      <p id="hintMsg">游戏加载失败。</p>
+      <button type="button" id="retryBtn">重新加载</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+ * 游戏清单
+ * scoreKeys：该游戏写最高分用的 localStorage key（可能多个，取最大值）
+ * 说明：三款游戏各自命名空间独立（dark2048_ / starcore_ / candyMatch_），
+ *       因此合并在同一域名下不会互相覆盖存档。
+ * ============================================================ */
+const GAMES = [
+  { id:"2048", name:"2048 · 深色版", icon:"2️⃣",
+    desc:"合并相同数字冲击 2048。方向键 / WASD / 触屏滑动，支持撤销一步。",
+    src:"games/2048/index.html", scoreKeys:["dark2048_best"] },
+  { id:"starcore", name:"合成星核", icon:"🪐",
+    desc:"合成更大星体的物理解压玩法，含金币、商店与皮肤系统。",
+    src:"games/starcore/index.html", scoreKeys:["starcore_best_v1"] },
+  { id:"match3", name:"糖果消消乐", icon:"🍬",
+    desc:"三消闯关，含关卡、任务、连击与成就收集。",
+    src:"games/match3/index.html", scoreKeys:["candyMatch_bestScore","candyMatch_bestLevel"] }
+];
+
+const $ = (s) => document.querySelector(s);
+const grid=$("#grid"), stage=$("#stage"), lib=$("#lib"), frame=$("#frame"),
+      hint=$("#hint"), hintMsg=$("#hintMsg"), stageTitle=$("#stageTitle"),
+      resumeBtn=$("#resumeBtn"), resumeSub=$("#resumeSub");
+const LS = "arcade_hub_v1";   // 合集自身用的 key，独立命名空间
+
+/* ---------- localStorage 安全读写（隐私模式会抛异常，必须兜住） ---------- */
+function lsGet(k, dft){ try{ const v=localStorage.getItem(k); return v===null?dft:v; }catch(e){ return dft; } }
+function lsSet(k, v){ try{ localStorage.setItem(k,v); }catch(e){/* 忽略 */} }
+function lsGetJson(k, dft){
+  try{ const raw=localStorage.getItem(k); return raw===null?dft:(JSON.parse(raw)||dft); }catch(e){ return dft; }
+}
+
+/* 把可能存成 JSON 字符串 / 带引号的值规范成数字，取不到返回 null */
+function num(v){
+  if(v===null || v===undefined || v==="") return null;
+  let s=String(v).replace(/^"|"$/g,"");
+  const n=Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+function bestOf(game){
+  let best=null;
+  for(const k of game.scoreKeys){ const n=num(lsGet(k,null)); if(n!==null) best=(best===null?n:Math.max(best,n)); }
+  return best;
+}
+const fmt = (n) => n===null ? "—" : n.toLocaleString("zh-CN");
+
+/* ---------- 本地存档（合集自身） ---------- */
+let hub = lsGetJson(LS, {last:"", plays:{}, times:{}});
+function saveHub(){ lsSet(LS, JSON.stringify(hub)); }
+
+/* ---------- 渲染游戏库 ---------- */
+function relTime(ts){
+  if(!ts) return "";
+  const m=(Date.now()-ts)/60000;
+  if(m<1) return "刚刚玩过";
+  if(m<60) return Math.floor(m)+" 分钟前玩过";
+  if(m<1440) return Math.floor(m/60)+" 小时前玩过";
+  return Math.floor(m/1440)+" 天前玩过";
+}
+function render(){
+  grid.innerHTML="";
+  GAMES.forEach(g=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="card"; b.dataset.id=g.id;
+    const plays=hub.plays[g.id]||0, best=bestOf(g), rt=relTime(hub.times[g.id]);
+    b.innerHTML =
+      `<div class="ico">${g.icon}</div><div class="meta">`+
+      `<div class="name">${g.name}</div><div class="desc">${g.desc}</div>`+
+      `<div class="stat"><span>最高 <b>${fmt(best)}</b></span>`+
+      `<span>本局数 <b>${plays}</b></span>${rt?`<span>${rt}</span>`:""}</div></div>`+
+      `<div class="chev">›</div>`;
+    b.addEventListener("click", ()=>open(g.id));
+    grid.appendChild(b);
+  });
+  // 「继续上次」只在玩过之后显示
+  const last=GAMES.find(g=>g.id===hub.last);
+  if(last && (hub.plays[last.id]||0)>0){
+    resumeBtn.classList.add("on");
+    resumeSub.textContent=last.name+" · "+relTime(hub.times[last.id]);
+    resumeBtn.onclick=()=>open(last.id);
+  }else resumeBtn.classList.remove("on");
+}
+
+/* ---------- 路由：#/ 游戏库，#/play/<id> 游玩 ----------
+ * 用 hash 而非 history.pushState，GitHub Pages 等纯静态托管无需 rewrite 规则 */
+function currentId(){
+  const m=(location.hash||"").match(/^#\/play\/([a-z0-9]+)/i);
+  return m ? m[1] : "";
+}
+function route(){
+  const id=currentId(), g=GAMES.find(x=>x.id===id);
+  if(!g){
+    // 未知 / 非法 hash：重写 URL 归位到库。用 replaceState 而非 location.replace——
+    // 后者在「仅 fragment 不同」时会被浏览器当作同文档跳转而忽略，实测 URL 不变；
+    // replaceState 既能清掉坏 URL，又不会新增历史条目、不会触发 hashchange 死循环。
+    if(location.hash && location.hash!=="#/") history.replaceState(null,"","#/");
+    hideStage(); return;
+  }
+  open(g.id, true);
+}
+let loadTimer=null;
+/* pushed：标记「当前这条游戏历史条目是我们自己压进去的」。
+   只有这种情况，应用内返回才应该用 history.back() 弹出它，
+   否则会出现「点了返回，再按系统返回键又回到游戏」的错乱。 */
+let pushed=false;
+
+function open(id, fromRoute){
+  const g=GAMES.find(x=>x.id===id);
+  if(!g){ goLib(); return; }
+  if(!fromRoute && location.hash!=="#/play/"+id){
+    location.hash="#/play/"+id;   // 赋值 hash 会新增历史条目 → 系统返回键可退出游戏
+    pushed=true;
+    return;                        // 交给 hashchange 统一渲染
+  }
+  if(!fromRoute) pushed=true;
+  lib.style.display="none";
+  stage.classList.add("on");
+  stageTitle.textContent=g.icon+" "+g.name;
+  frame.title=g.name;
+  hint.classList.remove("on");
+  loaded=false;
+  frame.src=g.src;
+  // 8s 仍未 load → 判定加载失败，给重试入口（而不是让用户对着空白）
+  clearTimeout(loadTimer);
+  loadTimer=setTimeout(()=>{ if(!loaded) showHint("游戏资源加载超时，可能是网络不稳定。"); }, 8000);
+}
+
+function hideStage(){
+  clearTimeout(loadTimer);
+  stage.classList.remove("on");
+  hint.classList.remove("on");
+  lib.style.display="";
+  frame.src="about:blank";           // 卸载游戏，停掉其动画帧与音频
+  pushed=false;
+  render();                          // 回库时刷新最高分与「最近游玩」
+}
+
+/* 回库：优先弹出我们自己压入的历史条目，让「应用内返回」与「系统返回键」语义一致；
+   若是通过分享链接直接进入（没有我们压的条目），只重写 URL，不把用户带离本站 */
+function goLib(){
+  if(pushed){
+    history.back();                 // 随后 hashchange → route → hideStage
+    /* 兜底：如果上一条历史条目与当前 URL 相同，back() 不会触发 hashchange，
+       界面就会卡在「只有游戏、没有出口」的状态（实测可复现）。
+       350ms 后若仍处于游戏态，直接重写 URL 并收起舞台，保证返回按钮永远有效。 */
+    setTimeout(()=>{
+      if(currentId()){ history.replaceState(null,"","#/"); hideStage(); }
+    },350);
+    return;
+  }
+  if(location.hash && location.hash!=="#/") history.replaceState(null,"","#/");
+  hideStage();
+}
+
+function showHint(msg){ hintMsg.textContent=msg; hint.classList.add("on"); }
+
+let loaded=false;
+frame.addEventListener("load", ()=>{
+  loaded=true; clearTimeout(loadTimer);
+  // 跨域读取不到（同源才可读），about:blank 的 load 事件忽略
+  try{
+    const src=frame.contentWindow && frame.contentWindow.location.href;
+    if(!src || src==="about:blank") return;
+    if(src.indexOf("games/")<0) return;
+  }catch(e){ return; }
+  const id=currentId();
+  if(id){
+    hub.plays[id]=(hub.plays[id]||0)+1; hub.last=id; hub.times[id]=Date.now(); saveHub();
+    // 键盘操作要求焦点在游戏文档内，桌面端必须显式聚焦
+    try{ frame.contentWindow.focus(); }catch(e){}
+  }
+});
+frame.addEventListener("error", ()=>showHint("游戏资源加载失败，请检查网络后重试。"));
+$("#retryBtn").addEventListener("click", ()=>open(currentId(), true));
+$("#backBtn").addEventListener("click", goLib);
+window.addEventListener("hashchange", route);
+
+/* ---------- 全屏 ----------
+ * 对 stage 而不是 documentElement 请求全屏：这样顶部「返回游戏库」按钮仍可见可点，
+ * 否则用户进入全屏后只能靠系统手势退出。
+ * iOS Safari 不支持对非媒体元素全屏，此处静默降级——游玩视图本身已占满视口。 */
+$("#fsBtn").addEventListener("click", ()=>{
+  const req=stage.requestFullscreen||stage.webkitRequestFullscreen;
+  if(req) req.call(stage).catch(()=>{});
+});
+/* 说明：这里刻意不绑定 Esc 关闭游玩视图。进入游戏后焦点在 iframe 内，
+ * 合页收不到该按键；即便强行监听也会与游戏自身的 Esc（暂停/菜单）冲突。
+ * 退出入口统一为顶部「‹ 游戏库」按钮与浏览器/系统返回。 */
+
+route();
+render();
+</script>
+</body>
+</html>

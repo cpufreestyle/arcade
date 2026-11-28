@@ -1,0 +1,75 @@
+# Arcade · 小游戏合集
+
+把三款单页小游戏合并在同一个仓库里持续迭代：
+
+| 游戏 | 路径 | 玩法 | 来源 |
+|---|---|---|---|
+| 2048 · 深色版 | [`games/2048/`](games/2048/) | 数字合成，方向键 / WASD / 触屏滑动，支持撤销一步 | 由 **Qwen4-Max** 单次生成，未手动改过一行 |
+| 合成星核 | [`games/starcore/`](games/starcore/) | 点击相邻同色核心合成星核，含金币 / 商店 / 皮肤 | `starcore-merge-h5` |
+| 糖果消消乐 | [`games/match3/`](games/match3/) | 三消闯关，含关卡 / 任务 / 特殊糖 / 成就 | `match3-game` |
+
+在线试玩：**https://cpufreestyle.github.io/arcade/**
+
+每款游戏同时保留独立入口，可单独分享或单独迭代：
+`/arcade/games/2048/` · `/arcade/games/starcore/` · `/arcade/games/match3/`
+
+## 架构
+
+根目录 `index.html` 是**零依赖单文件**的启动器（游戏库 + 路由 + 统计），
+三款游戏各自放在 `games/<id>/` 下，通过 `<iframe>` 加载。
+
+用 iframe 而不是把三份代码合并成一个文件，是因为这三款游戏各自有独立的
+全局变量、DOM id、`requestAnimationFrame` 主循环和 Service Worker。
+合并在一个作用域内会让命名冲突和定时器互相打架，且每改一处都要重新回归全部游戏；
+隔离之后每款都可以独立替换、独立迭代，启动器不需要跟着改。
+
+路由用 hash（`#/` 游戏库，`#/play/<id>` 游玩），纯静态托管不需要任何 rewrite 规则。
+
+### 存档隔离
+
+三款游戏的 `localStorage` 命名空间互不重叠，因此同域名部署不会互相覆盖存档：
+
+- 2048 → `dark2048_*`
+- 合成星核 → `starcore_*`
+- 糖果消消乐 → `candyMatch_*`
+- 合集自身 → `arcade_hub_v1`（记录最高分展示、局数、最近游玩）
+
+新增游戏时请沿用「一个游戏一个前缀」的规则。
+
+## 迭代方式
+
+改任何文件都不会被 Service Worker 卡住——`match3/sw.js` 原先是「缓存优先 + 硬编码
+`CACHE_NAME`，每次改完必须手动递增版本号」，已重写为与 starcore 一致的
+「HTML 网络优先 + 静态资源 stale-while-revalidate」，保存后刷新即是新版。
+
+本地预览：
+
+```bash
+python3 -m http.server 8792 --bind 127.0.0.1 --directory .
+# 打开 http://127.0.0.1:8792/
+```
+
+### 新增一款游戏
+
+1. 把游戏文件放进 `games/<新id>/`，确保它是**独立可访问**的（有自己的 `index.html`）。
+2. 在根 `index.html` 的 `GAMES` 数组里加一项：
+
+   ```js
+   { id:"xxx", name:"游戏名", icon:"🎮",
+     desc:"一句话玩法说明。",
+     src:"games/xxx/index.html", scoreKeys:["xxx_best"] }   // 该游戏存最高分的 key
+   ```
+
+3. 若该游戏带 Service Worker，确认它用相对路径注册（`register('sw.js')`），
+   这样作用域会自动收敛在 `/games/xxx/` 内，不与其他游戏冲突。
+
+## 已验证项
+
+在 320×568 / 393×852 / 430×932 / 1280×800 四档视口、真触摸事件模拟下：
+
+- 三款游戏均可从游戏库进入、退出，退出后 iframe 被卸载（动画与音频停止）
+- 2048：触屏滑动、键盘方向键、撤销（分数正确回退且最高分保留）全部生效
+- 合成星核：进入无尽模式后 canvas 逐帧变化，物理循环正常
+- 糖果消消乐：真实触摸交换糖果得分生效（关卡 1，步数 30→29）
+- 全部可点击目标 ≥44×44px；四档视口均无横向溢出
+- 合集代码自身零 JS 异常
