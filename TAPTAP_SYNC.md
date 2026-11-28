@@ -59,7 +59,31 @@ arcade/games/<id>/  ──►  build-taptap.mjs  ──►  zip ──►  TapTa
 
 3. **两款商店页均为 0 条评价**，说明尚未有真实玩家量，改进的边际收益主要在通过率和留存，不在口碑修复。
 
-### arcade 内已关闭真实广告（一处刻意的差异）
+### 更正：arcade 里星核的「广告」不是没关，而是**假广告无上限刷币**
+
+上一轮我写过「合集里广告已经关了，所以『广告奖励双倍』这句不成立」——**这个判断是错的**。
+实测：starcore 未配置广告 SDK 时会走 `showFallbackAd()`，弹出一个
+「📺 观看广告 / 广告播放中… / 领取奖励」的**假倒计时**（adDuration 5 秒），
+而且**没有任何每日次数上限**。
+
+| 金币来源 | 实测速率 |
+|---|---|
+| 离线自动产出 | 6💎/小时，封顶 12 小时 = 72💎/天 |
+| 假广告（无上限） | 20💎 / 5 秒 ≈ **240💎/分钟** |
+
+皮肤 100–200💎、通行证 300💎 → 连点三分钟即可解锁整个商店，离线成长体系形同虚设。
+所以本次按与「假支付」同样的原则处理，新增 `AD_ENABLED=false`：隐藏 `#adBtn` 入口、
+`showAd()` 直接返回，并把通行证描述里的「广告奖励双倍」按实际能力去掉。
+复活走的是金币（`doRevive` 花 50💎），不依赖广告，功能未受影响。
+
+另外移除了 starcore `index.html` 里对广告域 `qzs.qq.com` 的 `dns-prefetch` / `preconnect`
+——广告已关，这两行仍会让浏览器提前完成 DNS+TLS 建连。
+
+**零外联验证**：三个页面（含我自己写的合集首页，其代码里没有任何第三方引用）
+在运行时出现的外部请求都只有 `abtestvm.bytedance.com` 与 `mcs.zijieapi.com` 两条，
+且合集首页完全相同——据此判定来自本机浏览器扩展注入，**页面自身零第三方请求**。
+
+### arcade 内已关闭真实广告（match3）
 
 `games/match3/game.js` 的 `AD_CONFIG` 在 arcade 里被改成 `provider:'mock'` / `enabled:false`，
 而源仓库 `match3-game` 保持 `provider:'gd'` 且填有真实 GameDistribution gameId。
@@ -70,7 +94,10 @@ arcade/games/<id>/  ──►  build-taptap.mjs  ──►  zip ──►  TapTa
 关掉后复验：强制调用 `getAdProvider().showRewardedAd()` → **0 条第三方广告请求**，
 两个广告入口隐藏，付费加步入口正常接管。
 
-这条差异已在 `scripts/sync-check.mjs` 的 `SANCTIONED` 表里登记（两边哈希都记），
+上述 3 处差异（match3/game.js、starcore/js/shop.js、starcore/index.html）均已在
+`scripts/sync-check.mjs` 的 `SANCTIONED` 表登记，**两侧哈希都记**；当前状态：已批准差异 3、意外漂移 0。
+工具会对「登记值等于空内容 md5」直接报错——本次就因一次 `gh api` TLS 握手超时写入空哈希，
+导致误报「上游已更新」，已修正并加上自检。
 所以它不会被当成漂移，而**源仓库将来更新时仍会提醒**需要重新套用。
 反过来说：**打 TapTap 包前请确认这次关闭是否也要带进正式渠道**（无版号不得内购计费，
 广告需在后台如实申报）。

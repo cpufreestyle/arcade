@@ -42,9 +42,15 @@ const SANCTIONED = {
     doc: "TAPTAP_SYNC.md"
   },
   "cpufreestyle/starcore-merge-h5:js/shop.js": {
-    arcade: "29d342db56918d627b51a538b9613d56",   // 加 PAY_ENABLED=false 的 arcade 副本
-    repo:   "3a492ede1e02bb158b71a9a6d7abb1cb",   // 源仓库当时的 shop.js
-    why: "arcade 内 PAY_ENABLED=false，收起「💎 星核币」人民币充值区块；源仓库保留付费入口",
+    arcade: "d43329a63d958cb4bcddf1a11fd88b92",
+    repo:   "3a492ede1e02bb158b71a9a6d7abb1cb",   // starcore-merge-h5/js/shop.js 实测值
+    why: "arcade 内 PAY_ENABLED=false 收起人民币充值区块；AD_ENABLED=false 关掉无上限的假广告刷币入口",
+    doc: "TAPTAP_SYNC.md"
+  },
+  "cpufreestyle/starcore-merge-h5:index.html": {
+    arcade: "ae0fb214fec42d5a00235b0690194f82",
+    repo:   "6d129ceefa544eb4fea4aa121267baae",
+    why: "arcade 内移除对广告域 qzs.qq.com 的 dns-prefetch / preconnect（广告已关，避免无谓外联）",
     doc: "TAPTAP_SYNC.md"
   }
 };
@@ -96,6 +102,12 @@ for (const m of MAPS) {
     const key = `${m.repo}:${rel}`;
     const s = SANCTIONED[key];
     if (!s) { changed.push(rel); continue; }
+    const EMPTY_MD5 = "d41d8cd98f00b204e9800998ecf8427e";   // 空字符串的 md5
+    if (s.arcade === EMPTY_MD5 || s.repo === EMPTY_MD5) {
+      console.log(`   ‼ ${rel} 的登记值是空内容哈希（当初取回失败留下的），无法判定，请重新登记`);
+      unexpected.push(rel + "（登记值无效）");
+      continue;
+    }
     if (local === s.arcade && remote === s.repo) {
       sanctioned.push({ rel, why: s.why });
     } else if (remote !== s.repo) {

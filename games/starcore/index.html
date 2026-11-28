@@ -8,8 +8,9 @@
   <title>合成星核 · Star Core Merge</title>
   <link rel="manifest" href="manifest.json" />
   <!-- 广告 SDK 预连接：提前完成 DNS 解析与 TLS 握手，首次看广告更快 -->
-  <link rel="dns-prefetch" href="//qzs.qq.com" />
-  <link rel="preconnect" href="https://qzs.qq.com" crossorigin />
+  <!-- [arcade 专用差异] 已移除对 qzs.qq.com（优量汇广告 SDK 域）的 dns-prefetch / preconnect。
+       合集内广告关闭，这两行仍会让浏览器提前完成 DNS+TLS 建连，属于无谓的外联与隐私噪音。
+       源仓库 starcore-merge-h5 保留，正式接广告时它们才有意义。 -->
   <link rel="apple-touch-icon" href="store/icon-192.png" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
