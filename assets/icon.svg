@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- 工位抽屉：深色圆角底 + 一只拉开的抽屉，里面露出三款小游戏的代表物 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2334"/>
+      <stop offset="1" stop-color="#0e1016"/>
+    </linearGradient>
+    <linearGradient id="drawer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#262e44"/>
+      <stop offset="1" stop-color="#171b26"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="20.5" y="20.5" width="471" height="471" rx="92" fill="none" stroke="#2b3348" stroke-width="3"/>
+
+  <!-- 抽屉柜体 -->
+  <rect x="96" y="120" width="320" height="272" rx="28" fill="#1b2030" stroke="#2b3348" stroke-width="4"/>
+
+  <!-- 拉开的抽屉面板（带透视感：上窄下宽） -->
+  <path d="M84 236 L428 236 L452 356 L60 356 Z" fill="url(#drawer)" stroke="#33405c" stroke-width="4"/>
+  <!-- 拉手 -->
+  <rect x="212" y="286" width="88" height="16" rx="8" fill="#5b8cff" opacity="0.9"/>
+
+  <!-- 抽屉里露出的三款游戏：数字方块 / 星核 / 糖果 -->
+  <g>
+    <!-- 2048 数字方块 -->
+    <rect x="132" y="150" width="76" height="76" rx="18" fill="#5b8cff"/>
+    <text x="170" y="201" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">8</text>
+    <!-- 星核 -->
+    <circle cx="256" cy="188" r="40" fill="#f0a93b"/>
+    <circle cx="243" cy="176" r="11" fill="#ffd9a0" opacity="0.85"/>
+    <!-- 糖果 -->
+    <rect x="308" y="152" width="72" height="72" rx="20" fill="#e5566d"/>
+    <path d="M326 176 q18 -14 36 0" stroke="#ffd0d8" stroke-width="7" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- 柜体底部阴影线 -->
+  <rect x="96" y="384" width="320" height="8" rx="4" fill="#0a0c11" opacity="0.55"/>
+</svg>

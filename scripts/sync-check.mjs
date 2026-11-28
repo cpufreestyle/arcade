@@ -27,6 +27,22 @@ const MAPS = [
 ];
 // 源仓库里的对应子路径前缀（starcore 的 web 源码在仓库根）
 const IGNORE = new Set(["node_modules", "dist", ".git"]);
+/* ---------------- 已批准的差异 ----------------
+ * arcade 有时必须与源仓库不同（例如合集不放真实广告，而正式渠道要放）。
+ * 这类差异要显式登记，否则 sync-check 会一直误报、工具失去可信度。
+ *
+ * 关键：**两边哈希都记**。这样若只记 arcade 侧，源仓库将来更新了也会被
+ * 白名单静默掉，反而漏掉「上游有新功能需要重新套用差异」这件真正要做的事。
+ */
+const SANCTIONED = {
+  "cpufreestyle/match3-game:game.js": {
+    arcade: "c9f2cdf6586d16c63fb932ca4c485d77",   // 关掉广告后的 arcade 副本
+    repo:   "cd3fe2e17a2832fd626aab4350186ebb",   // 源仓库当时的 game.js
+    why: "arcade 内 AD_CONFIG.provider='mock' / enabled=false；源仓库保留 GameDistribution 真实接入",
+    doc: "TAPTAP_SYNC.md"
+  }
+};
+
 
 async function api(path) {
   const r = await fetch("https://api.github.com/" + path, {
@@ -60,8 +76,8 @@ for (const m of MAPS) {
   const tree = await api(`repos/${m.repo}/git/trees/${m.ref}?recursive=1`);
   if (tree.notFound) { console.log("⚠ 源仓库不存在或无权限"); drift++; continue; }
   const byPath = new Map(tree.tree.filter(t => t.type === "blob").map(t => [t.path, t]));
-  const missing = [], same = [];
-  const changed = [];
+  const missing = [], same = [], changed = [], unexpected = [], upstream = [];
+  const sanctioned = [];
   for (const rel of files) {
     const t = byPath.get(rel);
     if (!t) { missing.push(rel); continue; }
@@ -69,10 +85,37 @@ for (const m of MAPS) {
     // 源仓库 blob 的 git sha 无法直接和 md5 比，取内容再算
     const blob = await api(`repos/${m.repo}/git/blobs/${t.sha}`);
     const remote = md5(Buffer.from(blob.content || "", "base64"));
-    (remote === local ? same : changed).push(rel);
+    if (remote === local) { same.push(rel); continue; }
+
+    const key = `${m.repo}:${rel}`;
+    const s = SANCTIONED[key];
+    if (!s) { changed.push(rel); continue; }
+    if (local === s.arcade && remote === s.repo) {
+      sanctioned.push({ rel, why: s.why });
+    } else if (remote !== s.repo) {
+      // 上游动过：需要把 arcade 侧的差异重新套用一遍
+      upstream.push({ rel, why: s.why, doc: s.doc });
+    } else {
+      // arcade 侧被额外改过，超出登记的差异范围
+      unexpected.push(rel);
+    }
   }
   // 源仓库里存在、arcade 没收进来的文件（仅统计该目录下同层的）
-  console.log(`一致 ${same.length} · 有差异 ${changed.length} · arcade 独有 ${missing.length}`);
+  console.log(`一致 ${same.length} · 意外差异 ${changed.length + unexpected.length} · 已批准差异 ${sanctioned.length} · 上游待合并 ${upstream.length} · arcade 独有 ${missing.length}`);
+  if (sanctioned.length) {
+    console.log("ℹ 已批准差异（刻意不同，不算问题）：");
+    for (const x of sanctioned) console.log(`   · ${x.rel} —— ${x.why}`);
+  }
+  if (upstream.length) {
+    drift++;
+    console.log("⚠ 上游已更新，登记过的差异需要重新套用：");
+    for (const x of upstream) console.log(`   · ${x.rel} —— ${x.why}（详见 ${x.doc}）`);
+  }
+  if (unexpected.length) {
+    drift++;
+    console.log("⚠ arcade 侧改动超出登记范围：");
+    for (const x of unexpected) console.log(`   · ${x}`);
+  }
   if (changed.length) {
     drift++;
     console.log("⚠ 双向漂移——同一文件两边不同，提审前必须挑定真源：");

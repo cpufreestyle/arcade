@@ -59,6 +59,22 @@ arcade/games/<id>/  ──►  build-taptap.mjs  ──►  zip ──►  TapTa
 
 3. **两款商店页均为 0 条评价**，说明尚未有真实玩家量，改进的边际收益主要在通过率和留存，不在口碑修复。
 
+### arcade 内已关闭真实广告（一处刻意的差异）
+
+`games/match3/game.js` 的 `AD_CONFIG` 在 arcade 里被改成 `provider:'mock'` / `enabled:false`，
+而源仓库 `match3-game` 保持 `provider:'gd'` 且填有真实 GameDistribution gameId。
+
+原因（实测证据）：合集页面曾会向
+`game.api.gamedistribution.com/game/v4/get/403d34ba…/?domain=cpufreestyle.github.io`
+发真实广告请求——用未在 GD 登记的域名跑真实广告，会污染后台统计并可能违反其接入规则。
+关掉后复验：强制调用 `getAdProvider().showRewardedAd()` → **0 条第三方广告请求**，
+两个广告入口隐藏，付费加步入口正常接管。
+
+这条差异已在 `scripts/sync-check.mjs` 的 `SANCTIONED` 表里登记（两边哈希都记），
+所以它不会被当成漂移，而**源仓库将来更新时仍会提醒**需要重新套用。
+反过来说：**打 TapTap 包前请确认这次关闭是否也要带进正式渠道**（无版号不得内购计费，
+广告需在后台如实申报）。
+
 ## 四、合规与风险清单（`npm run build:taptap` 自动扫描）
 
 ```bash

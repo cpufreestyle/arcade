@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>页面不存在 · 工位抽屉</title>
+<!-- GitHub Pages 项目站点的自定义 404：放在根目录即可对整条 /arcade/* 生效。
+     自包含、零依赖，且会把用户带回合集首页而不是停在死页。 -->
+<style>
+:root{--bg:#0e1016;--panel:#171b26;--line:#262d40;--text:#e7ecf7;--muted:#8b95ad;--accent:#5b8cff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:28px;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:radial-gradient(1100px 620px at 50% -12%,#1d2334 0%,var(--bg) 62%);color:var(--text)}
+.card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;padding:32px 26px;text-align:center}
+.glyph{font-size:56px;line-height:1}
+h1{margin:16px 0 0;font-size:21px}
+p{margin:10px 0 0;font-size:14px;line-height:1.75;color:var(--muted)}
+code{font-size:12.5px;color:#b9c4da;background:#0f131c;border:1px solid var(--line);
+  border-radius:6px;padding:2px 7px;word-break:break-all}
+button{margin-top:22px;width:100%;padding:15px;font-size:15px;font-weight:600;color:#fff;
+  background:var(--accent);border:0;border-radius:12px;cursor:pointer;font-family:inherit}
+button:active{transform:scale(.985)}
+.tip{margin-top:14px;font-size:12px;color:#5f6880;line-height:2}
+.tip a{color:#7f9bd6;text-decoration:none}
+.tip a:active{color:var(--accent)}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="glyph">🗄️</div>
+    <h1>这个抽屉是空的</h1>
+    <p>你要找的页面不存在，可能是链接少了一段。</p>
+    <p><code id="path"></code></p>
+    <button id="home" type="button">回到游戏库</button>
+    <div class="tip">三款游戏也可以直接访问：<br>
+      <a data-g="2048" href="#">/games/2048/</a> ·
+      <a data-g="starcore" href="#">/games/starcore/</a> ·
+      <a data-g="match3" href="#">/games/match3/</a>
+    </div>
+  </div>
+<script>
+"use strict";
+/* 推出站点根目录，不写死 /arcade：
+ *   GitHub 项目页会把 404 挂在 /arcade/<乱写的路径> 下 → 首段就是仓库名
+ *   直接访问本页（/arcade/404.html 或根域 /404.html）→ 首段可能是 "404.html"
+ * 原先用 pathname.split('/').slice(0,2) 拼接，实测在根域下会得到 "/404.html"，
+ * 按钮指向不存在的地址。改为取首段并排除文件名。
+ * 已知局限：若将来挂自定义域名且缺失路径本身是一段真实目录名，会无法区分——
+ * 那种情况应改为在构建时注入 base，而不是运行时猜。 */
+var first = location.pathname.split('/').filter(Boolean)[0] || '';
+var root  = (!first || /\.html$/i.test(first)) ? '' : '/' + first;
+var home  = root + '/';
+
+document.getElementById('path').textContent = location.pathname;
+document.getElementById('home').addEventListener('click', function () { location.href = home; });
+/* 顺带把提示里的三个入口做成可点链接，用户不必自己改地址 */
+['2048', 'starcore', 'match3'].forEach(function (g) {
+  var a = document.querySelector('[data-g="' + g + '"]');
+  if (a) a.href = root + '/games/' + g + '/';
+});
+</script>
+</body>
+</html>

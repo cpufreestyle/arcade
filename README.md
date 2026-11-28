@@ -66,6 +66,17 @@ python3 -m http.server 8792 --bind 127.0.0.1 --directory .
 3. 若该游戏带 Service Worker，确认它用相对路径注册（`register('sw.js')`），
    这样作用域会自动收敛在 `/games/xxx/` 内，不与其他游戏冲突。
 
+## 站点资源
+
+图标与社交分享图都从 `assets/icon.svg` 生成，不手放二进制文件：
+
+```bash
+node scripts/gen-assets.mjs      # 产出 icon-192/512.png、apple-touch-icon.png、og.png
+```
+
+`og.png`（1200×630）供微信/QQ/B站/Telegram 等抓取分享卡片；
+`meta` 里的 `og:image` 必须是**绝对 https 地址**，相对路径爬虫抓不到。
+
 ## TapTap 同步
 
 合成星核、糖果消消乐两款同时上架 TapTap，本仓库是它们的迭代面。

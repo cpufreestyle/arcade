@@ -2571,9 +2571,16 @@ class CandyGame {
 //  接入真实广告时，实现 RealAdProvider 的 load()/show() 并在
 //  AD_CONFIG.provider 中切换即可，游戏逻辑无需改动。
 // ============================================================
+/* [arcade 专用差异] 合集页面不放真实广告：
+ * 源仓库 match3-game 保持 provider:'gd' / enabled:true，正式渠道自行决定接不接。
+ * 这里关掉的原因：源仓库里填的是**真实 GameDistribution gameId**，
+ * 一旦玩家走到激励视频入口，就会以 domain=cpufreestyle.github.io（未在 GD 登记的域名）
+ * 发真实广告请求，污染后台统计并可能违反其接入规则。
+ * provider 一并设为 'mock'（模拟 5 秒）做纵深防御，enabled:false 会直接隐藏广告入口。
+ * 这是**有意为之的差异**，已在 scripts/sync-check.mjs 登记为已批准项。 */
 const AD_CONFIG = {
-    provider: 'gd',             // 'mock' | 'gd' (GameDistribution推荐) | 'real' (Google)
-    enabled: true,              // 总开关：真实广告接入后改为 true 显示入口
+    provider: 'mock',           // 'mock' | 'gd' (GameDistribution推荐) | 'real' (Google)
+    enabled: false,             // 总开关：真实广告接入后改为 true 显示入口
     real: {
         // Google AdSense H5 Games Ads 官方协议（developers.google.com/admob/h5-games-ads）
         // 申请通过后：1) 填入 gameId 和 placementId  2) provider 改 'real'  3) enabled 改 true
