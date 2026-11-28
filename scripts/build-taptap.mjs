@@ -46,7 +46,7 @@ const TARGETS = {
     ]
   },
   arcade: {
-    id: ".", app: "-", name: "小游戏合集（整包）",
+    id: ".", app: "-", name: "工位抽屉（整包）",
     prefix: "arcade/",
     // 整包：递归收全部 games/ 与根 index.html
     files: null
