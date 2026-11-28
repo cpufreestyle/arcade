@@ -118,6 +118,14 @@ arcade/games/<id>/  ──►  build-taptap.mjs  ──►  zip ──►  TapTa
 
 结论：验证部署一律 **curl 看文件 + 清 SW 再看行为**，别信第一次访问。
 
+3. **CDP 操作后台标签页会被 Chrome 节流**，页面能停在 `readyState=loading` 十几秒，
+   于是脚本读到「DOM 有节点但脚本没执行」的半解析状态——本次据此误判
+   「adBtn 可见 / 区块未隐藏」，实际是没加载完。
+   **导航前先 `Page.bringToFront`，并轮询到 `readyState==='complete'` 再断言。**
+4. 同理，grep 计数会被**我自己写的注释文本**污染（注释里提到 `qzs.qq.com`、
+   `广告奖励双倍` 字面量都会被数进去）。判定「是否真的没了」要看**渲染后的 DOM**，
+   或用更精确的模式（如 `preconnect" href="https://qzs`）而不是裸关键词计数。
+
 ## 四、合规与风险清单（`npm run build:taptap` 自动扫描）
 
 ```bash
