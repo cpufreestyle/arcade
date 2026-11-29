@@ -120,6 +120,46 @@ const coverH = body(1840, 860, `
   <div class="title-under" style="left:192px;top:512px;width:500px"></div>
 `, 20261131);
 
+/* ================= 糖果消消乐 16:9 宣传图 =================
+ * 平台规则：宣传图除游戏标题外不得有任何文字（标语/玩法说明/英文都要去掉）
+ * 旧版宣传图含「轻松三消 · 国风古韵」「CANDY MATCH」等 → 必被驳回
+ * 配色与形状取自 games/match3/style.css 的 .candy-* 类
+ */
+const CANDY = {
+  red:    { bg: 'radial-gradient(circle at 30% 30%, #ff6b6b, #ee0a0a)', r: '50%', sh: '0 0 40px rgba(238,10,10,.45)' },
+  blue:   { bg: 'linear-gradient(135deg, #6bb6ff, #0a6eee)', r: '22%', sh: '0 0 40px rgba(10,110,238,.45)' },
+  green:  { bg: 'linear-gradient(135deg, #6bff9e, #0aaa3a)', r: '18%', sh: '0 0 40px rgba(10,170,58,.42)' },
+  yellow: { bg: 'linear-gradient(135deg, #ffe66b, #eeb00a)', r: '50%', sh: '0 0 40px rgba(238,176,10,.45)' },
+  purple: { bg: 'linear-gradient(135deg, #c46bff, #7a0aee)', r: '30%', sh: '0 0 40px rgba(122,10,238,.45)' },
+  orange: { bg: 'linear-gradient(135deg, #ffb36b, #ee6a0a)', r: '50%', sh: '0 0 40px rgba(238,106,10,.45)' }
+};
+function candy(x, y, s, color) {
+  const c = CANDY[color];
+  return `<div style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s}px;border-radius:${c.r};
+    background:${c.bg};box-shadow:${c.sh}, inset 0 -6px 12px rgba(0,0,0,.28), inset 0 6px 12px rgba(255,255,255,.3)"></div>`;
+}
+const promoM3 = body(1920, 1080, `
+  <div style="position:absolute;left:1240px;top:180px;width:620px;height:620px;border-radius:50%;border:2px solid rgba(196,107,255,.16)"></div>
+  ${candy(1290, 300, 150, 'red')}${candy(1450, 250, 110, 'blue')}${candy(1330, 520, 120, 'green')}
+  ${candy(1520, 470, 90, 'yellow')}${candy(1420, 640, 130, 'purple')}
+  <div style="position:absolute;left:170px;top:330px;font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    font-size:178px;font-weight:900;font-style:italic;letter-spacing:.05em;
+    background:linear-gradient(115deg,#fff3c4 0%,#ffb36b 28%,#ff6b6b 58%,#c46bff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-stroke:6px rgba(20,10,26,.85);paint-order:stroke fill;
+    filter:drop-shadow(0 0 34px rgba(255,140,90,.5)) drop-shadow(0 12px 26px rgba(0,0,0,.6));
+    transform:skewY(-2deg);white-space:nowrap">糖果消消乐</div>
+  <div style="position:absolute;left:182px;top:560px;height:10px;width:600px;border-radius:8px;
+    background:linear-gradient(90deg,transparent,#ff6b6b 30%,#c46bff 70%,transparent);filter:blur(2px);opacity:.9"></div>
+`, 20261133);
+
+/* ---- 游戏图标（消消乐）：1024×1024 直角方图，禁止自带圆角/遮罩 ---- */
+const iconM3 = body(1024, 1024, `
+  ${candy(182, 182, 180, 'red')}${candy(422, 182, 180, 'blue')}${candy(662, 182, 180, 'green')}
+  ${candy(182, 422, 180, 'yellow')}${candy(422, 422, 180, 'purple')}${candy(662, 422, 180, 'orange')}
+  ${candy(182, 662, 180, 'purple')}${candy(422, 662, 180, 'orange')}${candy(662, 662, 180, 'red')}
+`, 20261134);
+
 /* ---------- 经 9222 Chrome 渲染截图（专用标签，不动用户现有页面） ---------- */
 const browser = await (await fetch(`${DEBUG}/json/version`)).json();
 const ws = new WebSocket(browser.webSocketDebuggerUrl);
@@ -146,7 +186,7 @@ const sid = await Promise.race([tsendP, new Promise((_,r)=>setTimeout(()=>r(new 
 const tsend = (method, params = {}) => new Promise((res, rej) => { const i = ++seq; pend.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params, sessionId: sid })); });
 
 fs.mkdirSync(OUT, { recursive: true });
-for (const [name, html, w, h] of [['promo-16x9-v2.png', promo169, 1920, 1080], ['cover-portrait-v1.png', coverV, 1080, 1620], ['cover-horizontal-v1.png', coverH, 1840, 860], ['promo-1x1-v2.png', promo11, 1440, 1440]]) {
+for (const [name, html, w, h] of [['promo-16x9-v2.png', promo169, 1920, 1080], ['cover-portrait-v1.png', coverV, 1080, 1620], ['cover-horizontal-v1.png', coverH, 1840, 860], ['promo-1x1-v2.png', promo11, 1440, 1440], ['promo-m3-16x9-v2.png', promoM3, 1920, 1080], ['icon-m3-square-v1.png', iconM3, 1024, 1024]]) {
   await tsend('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
   await sleep(1400);
   await tsend('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
