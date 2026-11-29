@@ -28,6 +28,7 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const TARGETS = {
   starcore: {
     id: "starcore", app: "889164", name: "合成星核",
+    ver: "1.5.0", zip: "starcore-merge-h5-taptap",   // 与包库历史命名一致
     prefix: "starcoremerge/",
     files: [
       "index.html", "manifest.json", "sw.js",
@@ -38,6 +39,7 @@ const TARGETS = {
   },
   match3: {
     id: "match3", app: "909116", name: "糖果消消乐",
+    ver: "1.0.0", zip: "candy-match-h5-taptap",
     prefix: "candymatch/",
     files: [
       "index.html", "manifest.json", "sw.js", "privacy.html",
@@ -47,6 +49,7 @@ const TARGETS = {
   },
   arcade: {
     id: ".", app: "-", name: "工位抽屉（整包）",
+    ver: null, zip: "arcade-bundle",
     prefix: "arcade/",
     // 整包：递归收全部 games/ 与根 index.html
     files: null
@@ -253,7 +256,8 @@ for (const k of keys) {
     entries.push({ name: t.prefix + f.rel, data: f.data });
   }
   const zipEntries = [...[...dirs].sort().map(d => ({ name: d, data: Buffer.alloc(0) })), ...entries];
-  const out = join(distDir, `arcade-${t.id === "." ? "bundle" : t.id}-v${pkg.version}.zip`);
+  const ver = t.ver || pkg.version;
+  const out = join(distDir, `${t.zip}-v${ver}.zip`);
   const n = buildZip(zipEntries, out);
   console.log(`→ ${relative(root, out)}  (${n} 条目, ${statSync(out).size} B)`);
   console.log("  提审位置：游戏包管理 → 小游戏管理 上传 zip；再回「游戏下载和获取 → H5小游戏」选中该包体（两步都不能漏）");
