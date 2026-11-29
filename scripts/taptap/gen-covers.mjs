@@ -103,6 +103,15 @@ const coverV = body(1080, 1620, `
   <div class="title-under" style="left:50%;top:455px;width:430px;transform:translateX(-50%)"></div>
 `, 20261130);
 
+// ---- 1:1 宣传图 1440×1440：与 16:9 同款艺术化标题（审核要求「标题需美术设计」） ----
+const promo11 = body(1440, 1440, `
+  <div style="position:absolute;left:820px;top:520px;width:700px;height:700px;border-radius:50%;border:2px solid rgba(183,148,244,.20)"></div>
+  <div style="position:absolute;left:900px;top:600px;width:540px;height:540px;border-radius:50%;border:2px solid rgba(79,209,197,.14)"></div>
+  ${orb(7, 250, 950, 700)} ${orb(6, 190, 1080, 980)} ${orb(5, 150, 800, 1040)} ${orb(4, 120, 1020, 1150)} ${orb(3, 100, 760, 860)} ${orb(2, 90, 1180, 1150)}
+  <div class="title" style="left:150px;top:300px;font-size:170px">合成星核</div>
+  <div class="title-under" style="left:162px;top:520px;width:500px"></div>
+`, 20261132);
+
 // ---- 横版游戏封面 1840×860（≥460×215，比例约2.14）：规则要求封面必须含完整游戏标题 ----
 const coverH = body(1840, 860, `
   <div style="position:absolute;left:1150px;top:110px;width:600px;height:600px;border-radius:50%;border:2px solid rgba(183,148,244,.22)"></div>
@@ -137,7 +146,7 @@ const sid = await Promise.race([tsendP, new Promise((_,r)=>setTimeout(()=>r(new 
 const tsend = (method, params = {}) => new Promise((res, rej) => { const i = ++seq; pend.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params, sessionId: sid })); });
 
 fs.mkdirSync(OUT, { recursive: true });
-for (const [name, html, w, h] of [['promo-16x9-v2.png', promo169, 1920, 1080], ['cover-portrait-v1.png', coverV, 1080, 1620], ['cover-horizontal-v1.png', coverH, 1840, 860]]) {
+for (const [name, html, w, h] of [['promo-16x9-v2.png', promo169, 1920, 1080], ['cover-portrait-v1.png', coverV, 1080, 1620], ['cover-horizontal-v1.png', coverH, 1840, 860], ['promo-1x1-v2.png', promo11, 1440, 1440]]) {
   await tsend('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
   await sleep(1400);
   await tsend('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
