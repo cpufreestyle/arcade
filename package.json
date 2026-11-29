@@ -7,7 +7,9 @@
   "scripts": {
     "serve": "node scripts/serve.mjs",
     "build:taptap": "node scripts/build-taptap.mjs",
-    "sync:check": "node scripts/sync-check.mjs"
+    "sync:check": "node scripts/sync-check.mjs",
+    "test": "node scripts/smoke-test.mjs",
+    "verify": "node scripts/smoke-test.mjs && node scripts/sync-check.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

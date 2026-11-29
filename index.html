@@ -139,6 +139,13 @@ body{
 .about code{font-size:11.5px;color:#8b95ad;background:#12151f;border:1px solid var(--line);
   border-radius:6px;padding:2px 7px;display:inline-block;margin:4px 6px 4px 0}
 
+/* 尊重系统「减少动态效果」：关掉过渡与位移动画（前庭敏感用户友好） */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;scroll-behavior:auto !important}
+  .card:hover{transform:none !important}
+}
+
 /* ========== 游玩视图（iframe 隔离） ========== */
 .stage{position:fixed;inset:0;display:none;flex-direction:column;
        background:var(--bg);padding-top:var(--sa-top)}
@@ -200,8 +207,8 @@ body{
     <div class="title" id="stageTitle"></div>
     <button type="button" id="fsBtn" aria-label="全屏">⛶</button>
   </div>
-  <iframe id="frame" title="游戏画面" allow="fullscreen; autoplay"></iframe>
-  <div class="hint" id="hint">
+  <iframe id="frame" title="游戏画面" allow="fullscreen; autoplay" loading="eager"></iframe>
+  <div class="hint" id="hint" role="alert" aria-live="assertive">
     <div>
       <p id="hintMsg">游戏加载失败。</p>
       <button type="button" id="retryBtn">重新加载</button>
@@ -287,6 +294,8 @@ function render(){
       `</div>`+
       `<div class="score"><span class="k">最高</span><span class="v${best===null?" empty":""}">${fmt(best)}</span></div>`+
       `<div class="chev">›</div>`;
+    // 读屏用户需要听出「这是哪个游戏、最高分多少、有没有玩过」
+    b.setAttribute("aria-label", `${g.name}，${g.desc}，最高分 ${fmt(best)}${plays?`，已玩 ${plays} 局`:"，还没玩过"}`);
     b.addEventListener("click", ()=>open(g.id));
     grid.appendChild(b);
   });
@@ -345,12 +354,18 @@ function open(id, fromRoute){
 
 function hideStage(){
   clearTimeout(loadTimer);
+  const backId=currentId();          // 卸载前记住是哪个游戏，返回后把焦点还回去
   stage.classList.remove("on");
   hint.classList.remove("on");
   lib.style.display="";
   frame.src="about:blank";           // 卸载游戏，停掉其动画帧与音频
   pushed=false;
   render();                          // 回库时刷新最高分与「最近游玩」
+  // 键盘/读屏用户：从游戏回到库页后，焦点不能凭空消失
+  if(backId){
+    const card=grid.querySelector('.card[data-id="'+backId+'"]');
+    if(card) card.focus({preventScroll:true});
+  }
 }
 
 /* 回库：优先弹出我们自己压入的历史条目，让「应用内返回」与「系统返回键」语义一致；
@@ -407,6 +422,15 @@ $("#fsBtn").addEventListener("click", ()=>{
 
 route();
 render();
+
+/* ---------- 壳层 Service Worker ----------
+ * 只缓存合集壳层（HTML/图标/manifest），/games/ 下的资源由各游戏自己的 SW 接管。
+ * 弱网或断网时仍能打开合集、玩已缓存过的游戏。 */
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{/* 注册失败不影响使用 */});
+  });
+}
 </script>
 </body>
 </html>

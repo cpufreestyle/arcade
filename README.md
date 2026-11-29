@@ -117,3 +117,16 @@ node scripts/sync-check.mjs                     # arcade ↔ 源仓库 逐文件
 - 糖果消消乐：真实触摸交换糖果得分生效（关卡 1，步数 30→29）
 - 全部可点击目标 ≥44×44px；四档视口均无横向溢出
 - 合集代码自身零 JS 异常
+
+## 离线与自动化（2026-11-29 新增）
+
+- **壳层 Service Worker**（`sw.js`）：缓存合集壳（HTML / 图标 / OG 图 / manifest），
+  断网也能打开合集；导航走 network-first（线上更新及时生效），静态资源走 stale-while-revalidate。
+  - `sw.js` **不碰** `/games/starcore/`、`/games/match3/`——它们各有独立作用域的 SW；
+  - 但**代管 `/games/2048/`**（这款没有自己的 SW，否则断网就打不开）。
+  - 实测：服务器完全下线时，合集页与三款游戏均可打开。
+- **冒烟测试**：`node scripts/smoke-test.mjs`（或 `npm test`）——校验关键文件齐全、
+  关键路径可访问、页面声明与资源一致、index.html 的本地引用无缺失。可传地址测线上：`node scripts/smoke-test.mjs https://cpufreestyle.github.io/arcade/`。
+- **CI**（`.github/workflows/ci.yml`）：push / PR 自动跑冒烟 + 漂移检测（`scripts/sync-check.mjs`，
+  用仓库自带的 `GITHUB_TOKEN` 读源仓库）。
+- 本地全量校验：`npm run verify`（冒烟 + 漂移检测，需 `GH_TOKEN`）。
