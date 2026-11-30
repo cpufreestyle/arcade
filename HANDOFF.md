@@ -216,3 +216,10 @@ node scripts/taptap/verify-shots.mjs <serveBase> <urlPath>
 上述环境事实的复核结果（2026-11-28，用 raw.githubusercontent 走通）：
 `starcore/package.json = 1.5.0`、`match3-game/sw.js = candy-match-v12`、
 `qwen4-2048/index.html md5 = 4225ab9b…`（与 arcade 内副本及线上 Pages 三方一致）。
+
+### 2026-11-30 状态快照（本条为最新，覆盖此前审核状态描述）
+
+- 合成星核 889164：V-20261130 审核中（资料更新：游戏官网链接挂 arcade 合集）
+- 糖果消消乐 909116：素材版 V-20261129 已过审上线；另 V-20261130 审核中（同一官网链接）
+- 合集本身不提审（重复上架风险，见 TAPTAP_SYNC 决策记录）；违规记录窗口内 0 条
+- 待办只剩：等两轮审核结果 → （可选）清理「合成星核 Android/iOS V-20260725 未发布」旧条目 → 合集第四款游戏评估
