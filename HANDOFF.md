@@ -223,3 +223,11 @@ node scripts/taptap/verify-shots.mjs <serveBase> <urlPath>
 - 糖果消消乐 909116：素材版 V-20261129 已过审上线；另 V-20261130 审核中（同一官网链接）
 - 合集本身不提审（重复上架风险，见 TAPTAP_SYNC 决策记录）；违规记录窗口内 0 条
 - 待办只剩：等两轮审核结果 → （可选）清理「合成星核 Android/iOS V-20260725 未发布」旧条目 → 合集第四款游戏评估
+
+---
+
+## 状态快照 2026-12-01
+- TapTap：糖果消消乐(909116) 与 合成星核(889164) 的 **V-20261130 资料更新均已过审上线**；两商店页「游戏官网」指向 `https://cpufreestyle.github.io/arcade/`（TapTap 自动加 utm_source=TapTap&utm_medium=OfficialWebsite&utm_campaign=Android，可直接作为来源统计口径）。
+- 合集线上 SW 已接管（scope `/arcade/`），带 utm 进入不影响 hash 路由与 search 保留。
+- 待处理：① 重名空壳 **893210「合成星核」**（未发布、can_delete=true、公开页 404）建议删除，属不可逆账号操作，**需用户确认**；② 星核收集 889543 仍「素材待优化」（另一款游戏，可用同套整改方法：截图去重 + 宣传图去文字 + 图标直角原图）。
+- 环境提醒：Chrome 158 禁默认 profile 开 CDP，当前靠 9222 上已在跑的实例；bh.sh 严禁并发；TapTap/GitHub API 偶发超时，重试前 sleep。
