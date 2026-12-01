@@ -160,7 +160,104 @@ const iconM3 = body(1024, 1024, `
   ${candy(182, 662, 180, 'purple')}${candy(422, 662, 180, 'orange')}${candy(662, 662, 180, 'red')}
 `, 20261134);
 
+/* ---------- 星核收集（app 889543）1:1 宣传图 ----------
+   须与该应用现行 16:9 保持主体统一（审核文档要求），配色取自该图实测：
+   背景 #0D113A→#2B254E，星与尾迹 #78C5FF/#54A0FF，星球 #8E3A36/#5E2221，标题白字浅蓝辉光。 */
+const SC = { bg1: '#0D113A', bg2: '#2B254E', star: '#78C5FF', star2: '#54A0FF', pla1: '#8E3A36', pla2: '#5E2221' };
+const scTitleCss = `
+.sc-title{position:absolute;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-weight:900;font-style:italic;letter-spacing:.10em;
+  background:linear-gradient(180deg,#ffffff 0%,#eaf6ff 42%,#78c5ff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:7px rgba(9,13,38,.9);paint-order:stroke fill;
+  filter:drop-shadow(0 0 40px rgba(110,190,255,.55)) drop-shadow(0 12px 26px rgba(0,0,0,.65));
+  transform:skewY(-2deg);white-space:nowrap}`;
+// 五角星（发光 + 中心高光），玩法主体就是收集这种星核
+function star5(cx, cy, R, color, glow) {
+  let pts = '';
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? R : R * 0.44;
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    pts += `${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)} `;
+  }
+  return `<polygon points="${pts}" fill="${color}" stroke="rgba(255,255,255,.75)" stroke-width="${(R / 14).toFixed(1)}"
+    style="filter:drop-shadow(0 0 ${glow}px ${color})"/>`;
+}
+function planet(cx, cy, r) {
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="radial-gradient()" style="fill:url(#pg${Math.round(r)})"/>` +
+    `<circle cx="${cx - r * .3}" cy="${cy - r * .25}" r="${r * .17}" fill="${SC.pla2}" opacity=".55"/>` +
+    `<circle cx="${cx + r * .32}" cy="${cy + r * .2}" r="${r * .12}" fill="${SC.pla2}" opacity=".5"/>`;
+}
+// 火箭：机身 + 舷窗 + 蓝色尾迹（与 16:9 的左下火箭同源，但为方形构图重新摆放）
+function rocket(x, y, s, rot) {
+  return `<div style="position:absolute;left:${x}px;top:${y}px;width:${s}px;height:${s * 2.1}px;transform:rotate(${rot}deg)">
+    <div style="position:absolute;left:${s * .18}px;top:0;width:${s * .64}px;height:${s * 1.15}px;border-radius:50% 50% 22% 22%/62% 62% 38% 38%;
+      background:linear-gradient(100deg,#f1f5fa 0%,#cddbe8 55%,#9abad6 100%);box-shadow:0 ${s * .06}px ${s * .2}px rgba(0,0,0,.5)"></div>
+    <div style="position:absolute;left:${s * .34}px;top:${s * .34}px;width:${s * .32}px;height:${s * .32}px;border-radius:50%;
+      background:radial-gradient(circle at 34% 30%,#9fd4ff,#0b1a2a 78%);border:${s * .05}px solid #5f7d99"></div>
+    <div style="position:absolute;left:0;top:${s * .78}px;width:${s * .3}px;height:${s * .5}px;background:${SC.pla1};clip-path:polygon(100% 0,100% 100%,0 62%);border-radius:6px"></div>
+    <div style="position:absolute;left:${s * .7}px;top:${s * .78}px;width:${s * .3}px;height:${s * .5}px;background:${SC.pla1};clip-path:polygon(0 0,0 100%,100% 62%);border-radius:6px"></div>
+    <div style="position:absolute;left:${s * .3}px;top:${s * 1.1}px;width:${s * .4}px;height:${s * .95}px;
+      background:linear-gradient(180deg,#eaf6ff 0%,${SC.star} 26%,${SC.star2}66 62%,transparent 100%);
+      clip-path:polygon(0 0,100% 0,58% 74%,50% 100%,42% 74%);filter:blur(${s * .02}px);opacity:.95"></div>
+  </div>`;
+}
+const scBody = (w, h, inner, seed) => `<!DOCTYPE html><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}
+html,body{width:${w}px;height:${h}px;overflow:hidden}
+body{position:relative;background:radial-gradient(${w * .95}px ${h * .8}px at 72% 16%,${SC.bg2} 0%,${SC.bg1} 56%,#070a1e 100%);${scTitleCss}}
+</style><body>${stars(w, h, Math.round(w * h / 8200), seed)}${inner}</body>`;
+
+// 1440×1440（文档要求 ≥1440×1440）
+// v2：视觉复审判 v1「下半部大面积死黑、元素孤立像素材拼凑」→ 用运动轨迹建立叙事：
+// 火箭从左下起飞，沿发光航迹冲向中央主星；右下用大星球+地平线弧压住底部，星云补下方层次。
+const promoSC11 = (() => {
+  // 航迹上的渐隐小星，把视线从火箭引到主星
+  const trail = [[430, 968], [520, 880], [610, 800], [690, 730]].map(([x, y], i) =>
+    star5(x, y, 30 - i * 4, i % 2 ? SC.star2 : SC.star, 12)).join('');
+  return scBody(1440, 1440, `
+<svg width="1440" height="1440" style="position:absolute;left:0;top:0">
+  <defs>
+    <radialGradient id="neb"><stop offset="0" stop-color="#4a3f8f" stop-opacity=".55"/><stop offset="1" stop-color="#4a3f8f" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#9fd4ff" stop-opacity=".8"/><stop offset="1" stop-color="#9fd4ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pg104"><stop offset="0" stop-color="#a9514a"/><stop offset="1" stop-color="#5E2221"/></radialGradient>
+    <linearGradient id="arc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${SC.star2}" stop-opacity="0"/><stop offset=".5" stop-color="${SC.star}" stop-opacity=".85"/><stop offset="1" stop-color="#eaf6ff" stop-opacity=".2"/></linearGradient>
+  </defs>
+  <ellipse cx="700" cy="760" rx="620" ry="520" fill="url(#neb)"/>
+  <path d="M300 1090 Q 620 800 900 640" stroke="url(#arc)" stroke-width="14" fill="none" stroke-linecap="round" opacity=".75" stroke-dasharray="2 34"/>
+  <circle cx="760" cy="700" r="300" fill="url(#halo)"/>
+  <circle cx="1180" cy="1240" r="300" fill="radial-gradient()" style="fill:url(#neb)" opacity=".5"/>
+  <circle cx="1150" cy="1215" r="240" fill="${SC.pla1}"/>
+  <circle cx="1080" cy="1140" r="46" fill="${SC.pla2}" opacity=".6"/>
+  <circle cx="1230" cy="1290" r="30" fill="${SC.pla2}" opacity=".5"/>
+  <ellipse cx="1150" cy="1215" rx="240" ry="240" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="10"/>
+  ${planet(1246, 392, 104)}
+  ${star5(760, 700, 168, SC.star, 44)}
+  ${star5(760, 700, 78, '#eaf6ff', 24)}
+  <circle cx="760" cy="700" r="214" fill="none" stroke="${SC.star}" stroke-width="6" opacity=".45"/>
+  <circle cx="760" cy="700" r="244" fill="none" stroke="${SC.star2}" stroke-width="3" opacity=".3"/>
+  ${trail}
+  ${star5(300, 470, 34, SC.star, 12)}
+  ${star5(1085, 880, 26, SC.star2, 10)}
+</svg>
+${rocket(232, 964, 116, 38)}
+<div class="sc-title" style="left:720px;top:214px;transform:translate(-50%,-50%) skewY(-2deg);font-size:152px">星核收集</div>
+<div style="position:absolute;left:720px;top:330px;width:600px;height:12px;border-radius:9px;transform:translateX(-50%);
+  background:linear-gradient(90deg,transparent,${SC.star} 28%,#eaf6ff 52%,${SC.star} 74%,transparent);filter:blur(3px);opacity:.9"></div>
+`, 20261201);
+})();
+
 /* ---------- 经 9222 Chrome 渲染截图（专用标签，不动用户现有页面） ---------- */
+const ONLY = process.argv[3] || '';
+const JOBS = [
+  ['promo-16x9-v2.png', promo169, 1920, 1080],
+  ['cover-portrait-v1.png', coverV, 1080, 1620],
+  ['cover-horizontal-v1.png', coverH, 1840, 860],
+  ['promo-1x1-v2.png', promo11, 1440, 1440],
+  ['promo-m3-16x9-v2.png', promoM3, 1920, 1080],
+  ['icon-m3-square-v1.png', iconM3, 1024, 1024],
+  ['sc-promo-1x1-v1.png', promoSC11, 1440, 1440],
+];
 const browser = await (await fetch(`${DEBUG}/json/version`)).json();
 const ws = new WebSocket(browser.webSocketDebuggerUrl);
 let seq = 0; const pend = new Map();
@@ -186,7 +283,7 @@ const sid = await Promise.race([tsendP, new Promise((_,r)=>setTimeout(()=>r(new 
 const tsend = (method, params = {}) => new Promise((res, rej) => { const i = ++seq; pend.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params, sessionId: sid })); });
 
 fs.mkdirSync(OUT, { recursive: true });
-for (const [name, html, w, h] of [['promo-16x9-v2.png', promo169, 1920, 1080], ['cover-portrait-v1.png', coverV, 1080, 1620], ['cover-horizontal-v1.png', coverH, 1840, 860], ['promo-1x1-v2.png', promo11, 1440, 1440], ['promo-m3-16x9-v2.png', promoM3, 1920, 1080], ['icon-m3-square-v1.png', iconM3, 1024, 1024]]) {
+for (const [name, html, w, h] of (ONLY ? JOBS.filter(j => j[0].startsWith(ONLY)) : JOBS)) {
   await tsend('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
   await sleep(1400);
   await tsend('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
