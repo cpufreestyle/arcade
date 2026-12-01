@@ -318,3 +318,37 @@ Pages 地址失效；商店名与仓库名本就不必相同）。
 - 应用列表实况：消消乐 V-20261129 已上线、星核（移动/电脑）已上线；
   另有一个「合成星核 Android/iOS V-20260725 **未发布**」的旧条目（从未上线，
   不构成重复上架，但留在列表里观感差，建议后续自助下架或删除该未发布应用）
+
+## 2026-12-01 复核（V-20261130 结果 + 官网链接落地验证）
+
+### 提审结果（后台列表 API + 公开页双证）
+| 应用 | ID | 状态 |
+|---|---|---|
+| 糖果消消乐 | 909116 | V-20261130 **已上线**（资料更新过审） |
+| 合成星核 | 889164 | V-20261130 **已上线** |
+| 星核收集 | 889543 | 已上线，仍标 **素材待优化**（未处理） |
+| 贪吃蚯蚓 | 889330 | V-20260807 已上线 |
+| 合成星核（重名空壳） | **893210** | **未发布**，见下 |
+
+### 路径2 已验证生效（不是"提交了"而是"公开页可见"）
+两应用公开商店页 SSR HTML 均含：
+```
+"游戏官网","官网","https://cpufreestyle.github.io/arcade/?utm_source=TapTap&utm_medium=OfficialWebsite&utm_campaign=Android"
+```
+- TapTap **自动附加 utm 归因**（utm_source=TapTap / medium=OfficialWebsite / campaign=Android）→ 合集端可直接区分商店来量，无需额外埋点
+- 带 utm 的完整 URL 实测 200
+- 回归验证：合集带 query 进入时 `location.search` 保留（66 字符），3 张卡正常，`#/play/2048` 进游戏后 search 不被 replaceState 吞掉，页内返回按钮正常回库（`#/` + lib:flex）
+- **线上 SW 确认接管**：`getRegistration()` → scope `https://cpufreestyle.github.io/arcade/`，`active:true, ctrl:true`；`/arcade/sw.js` 200 `application/javascript`
+  （首帧读 `navigator.serviceWorker.controller` 可能为 false，属注册未完成，别当失败——本轮我差点误报）
+
+### 893210 定性：可删的同名空壳
+`/api/app/v2/list` 字段实证：`review_status=未发布(0)`、`latest_published_time=0`、`can_delete=true`、`can_unpublish=false`；浏览 0。
+公开页 `taptap.cn/app/893210` → **404**；新版后台 `version-records` → **404**；总览显示「缺 游戏简介 等 3 项尚未发布 / 7-10 必填项」。
+对比：已上线应用一律 `can_delete=false`。
+→ 它只是一条占名记录，与已上线的 889164 构成账号内**同名重复**，正是平台 11-12 起「玩法高度雷同/换皮」清查最忌讳的观感。删除无内容损失；唯一代价是若将来要 Android 原生记录需重新建应用（受发布频率限制）。**待用户确认后执行**（新版后台未见删除入口，旧版后台待查）。
+
+### 本轮新增踩坑
+- **browser-harness 并发调用会互抢单会话** → 两个 bh.sh 同时跑必 IPC 超时。串行，且别在 shell 里并行发。
+- daemon 的 `Runtime.evaluate` 上限 5s：`innerText` 读重页面（TapTap 公开页）会超时；`fetch` 型异步要「挂 window + 轮询取」两段式。
+- `Page.navigate` 对重页面也会 5s 超时（不代表导航失败，之后 `location.href` 已变）。
+- developer.taptap.cn 本轮多次 `ERR_TIMED_OUT`（同环境此前 gh api TLS 超时）→ 网络抖动是常态，重试前先 `sleep`。
