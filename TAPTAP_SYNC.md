@@ -426,3 +426,40 @@ D. 只在简介删掉内购字样 → **不可行**，包体真有 IAP，属虚�
 - `taptap-game/server/index.js` 支付服务端**无硬编码密钥**（全是 `APP_ID: '' // TODO` 空占位，未配置时直接拒单），公开仓库无泄露。它属合成星核 H5(889164)，非星核收集。
 - **但该仓库的 `server/` 仍是带真实支付能力的源码** —— 若有人直接从本仓库打 H5 包，付费墙会复活。建议后续把 `server/` 移除或标注废弃。（合成星核线上版本身已关付费：`PAY_ENABLED=false`，提审包取自 arcade。）
 
+
+## 2026-12-01 收尾：星核收集 V-20260807 已提交审核（Under Review）
+
+### 结果（API 复核）
+| 项 | 值 |
+|---|---|
+| 版本状态 | V-20260807 **Under Review**（V-20260720 仍已线上） |
+| 包体 | **TapTap 制造 版本号 4 / ID 667158 / 0.80 MB** |
+| 实机录屏 | **video_id 6181274**（裁剪版，真实画面 100%，原片仅 47%） |
+| 宣传图 | 2 张（16:9 线上原版 + **1:1 = image-1158646**，本地 md5 `37d8a71479…` 与 CDN 哈希逐字节一致） |
+| 图标 | 1024×1024 直角方图（像素取证四角与相邻内部亮度差 5-9，无自带圆角） |
+| 简介 | 【操作说明】版，**无内购表述**；开发者的话无内购 |
+| 必填完成度 | 完成 / 可提审 |
+
+### 本轮最关键的一条经验：Maker 发布同步会**回退控制台的素材绑定**
+实测两次：我在控制台把实机录屏绑成 6181274 → 点 Maker「更新线上版本」后，草稿的 `gameplay_demo_video.video_id` 被同步回退为线上那条 **5779117**（47% 黑边片），而 1:1 与简介因线上侧为空/一致所以保住了。
+→ **正确顺序**：① Maker 发布（生成新包体版本 + 同步资料）② **最后**在控制台重绑素材（视频/1:1/图标）③ 从**控制台**点「提交审核」（此路径不会再触发 Maker 同步）。
+撤销审核入口：应用 → 版本发布 → 「撤销审核」（确认框文案「撤销后可重新编辑并提交审核」）。
+
+### 包体瘦身：37.20 MB → 0.80 MB
+`asset_ignores` 单独配置**无效**（发布后 版本号3 仍是 37.20MB）。真因：`.meta` 资源注册表是**平台在 publish 同步时才补写**的（merge 时可见新增 `assets/video/*.mp4.meta`、`assets/image/合成星核_*.png.meta`），一旦注册就会进包。
+→ 把未被引用的素材**移出 `assets/`**（保留在 `_unused_media/`，未删除）后重新发布，版本号4 = 0.80MB，与线上旧包一致。
+判据：`main.lua` 对 `assets/` **零引用**（纯 NanoVG 绘制，grep `GetResource|\.png|\.mp4|Texture|VideoPlayer` = 0 命中）；21MB 是 AI 宣传视频、16MB 是**合成星核**（另一款）的宣传图，属误入仓库的残留。
+
+### 凭据泄露修复（公开仓库）
+`auto-fill/cookies.json` 含**开发者后台真实会话**（`DEVELOPER_CENTER_SID` / `ACCOUNTS_USER_ID` / `DC_XSRF_TOKEN`），且仓库 `private:false`，已随 `fc1198a` 公开。
+已 `git rm --cached` + `.gitignore`（本地文件保留，自动化仍可用），`auto-fill/node_modules/` 一并取消跟踪（157 个文件）。raw 已 404。
+⚠️ **历史提交里仍有** → 建议去 TapTap 退出登录一次让旧会话失效；必要时需重写历史。
+
+### 本轮新增环境/操作坑（都很费时间）
+- **maker git 远端**：全局代理 `127.0.0.1:1082` 对该域会 TLS 报错，需 `git config http.https://maker.taptap.cn/.proxy ""` + `.sslVerify false`；push 还需 `Authorization: Bearer <PAT>` 头（pre-receive 钩子明确要求，CLI 内部会自动加）。
+- **PAT 会过期**（7/19 签发 → 12/1 已失效，表现为 `Authentication failed`）。重取：`taptap-maker login` → 页面「创建 token」→ `taptap-maker pat set --pat-stdin`（同时刷新 tap-auth）。
+- **project.json 版本号本地改不得**：平台每次 publish 自动 +0.0.1（1.3.0→1.3.1），本地再改必冲突。做法：改前 `git checkout origin/main -- .project/project.json`，让平台管版本。
+- **Chrome 扩展会拦 maker.taptap.cn**（`ERR_TIMED_OUT`，而 curl 直连 200）。干净实例：`--user-data-dir=/tmp/chrome-mk --disable-extensions` + `--profile-directory`，登录态可复用。
+- **bh.sh 严禁并发**；`Runtime.evaluate` 上限 5s（大 innerText / 大 payload 都会超时或打碎管道）；上传一律 `DOM.setFileInputFiles` + `backendNodeId`。
+- **IDE 的 Maker 发布面板不在网页顶栏**：顶栏「发布」开的是项目菜单；真正入口是**项目配置卡片里的「发布面板」内联按钮**（需先等 `Valid JSON` 渲染出来）。点「更新线上版本」要用 **JS click**（坐标点会落到别处，表现为"没反应"）。
+- 会话可能被宿主挂起（`IDENTITY_AUTHORIZATION_PAUSED`，连 read 都不可用）——恢复后先复核状态再继续。
