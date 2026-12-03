@@ -42,9 +42,9 @@ const SANCTIONED = {
     doc: "TAPTAP_SYNC.md"
   },
   "cpufreestyle/starcore-merge-h5:js/shop.js": {
-    arcade: "d43329a63d958cb4bcddf1a11fd88b92",
-    repo:   "3a492ede1e02bb158b71a9a6d7abb1cb",   // starcore-merge-h5/js/shop.js 实测值
-    why: "arcade 内 PAY_ENABLED=false 收起人民币充值区块；AD_ENABLED=false 关掉无上限的假广告刷币入口",
+    arcade: "6f2f80fca2f598b15a015e4a95df1684",
+    repo:   "523ceeb95967701e11dfa0b479cecad4",   // starcore-merge-h5/js/shop.js 实测值（源仓已同步关支付）
+    why: "两侧均 PAY_ENABLED=false（无版号无支付资质，去掉假的「支付成功」弹窗）；唯一差异是 AD_ENABLED：arcade=false 关掉无上限的假广告刷币入口，源仓=true 保留独立发行版的激励广告",
     doc: "TAPTAP_SYNC.md"
   },
   "cpufreestyle/starcore-merge-h5:index.html": {

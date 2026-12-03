@@ -498,3 +498,37 @@ D. 只在简介删掉内购字样 → **不可行**，包体真有 IAP，属虚�
 - **第四款游戏 PuzzleGameUnity 是否入合集 → 不入**。理由：① 合集卖点是「手机点开即玩」，Unity WebGL/WASM 首包与该定位冲突；② 玩法与现有三款同质化，而 TapTap 正在做「玩法高度雷同/换皮」专项清查；③ 它更适合**独立应用**提审（已有 WebGL 产物与独立包体链路），而非塞进合集再上一次。
 - **是否建审核监控定时任务 → 不建**。两个应用当前均无待审版本（un_published 均为空），轮询无意义；等有提交再开。
 - **历史重写 → 已执行**（见①），但**会话失效这一步交回本人**。
+
+## 2026-12-03 续：公开仓库「支付 + 签名密钥」三重泄露清除（starcore-merge-h5 / taptap-game）
+
+### 上一轮只清了 cookie，这一轮发现**更严重的三样**（都在公开仓库里）
+| # | 泄露物 | 位置 | 危害 |
+|---|---|---|---|
+| 1 | **Android 签名密钥本体** | `android/app/release-key.keystore` | 任何人可签出冒充本应用的 APK |
+| 2 | **签名口令** | `android/app/keystore.properties` | 与 1 配套；已用 `keytool -list` 实测**口令有效**（别名 starcore，有效期至 2053-12-05，SHA256 `73:24:CD:8F:89:18:76:7D:26:36:9B:C3:57:6E:24:0C:AC:89:10:98:67:79:59:0A:68:15:BF:22:FB:12:61:88`） |
+| 3 | **TapADN 媒体密钥** | `android/.../MainActivity.java` + `android/SETUP.md` | 媒体密钥可被他人用于广告投放/刷量 |
+| 4 | 支付服务端 | `server/`（两个仓库都有） | 微信H5/支付宝H5 下单与回调（商户号全为空占位，未配置时拒单，故非活体收款，但属"填上 key 就能上线收款"的地基） |
+| 5 | 误提交的构建产物 | `android/.gradle/`、`android/app/build/`（含编译后的 WXPay 类）、根目录 2 个 APK、5 个旧 zip | 仓库 95MB→12MB；APK 内含支付入口 |
+
+### 已执行的处置（starcore-merge-h5）
+- 工作树：删 `server/`、`release-key.keystore`、`keystore.properties`、`android/.gradle/`、`android/app/build/`、`WXPayEntryActivity.java`、`.env.example`、2 个 APK、5 个旧 zip
+- 代码：`MainActivity.java` 剔掉 10 处支付代码（imports / 配置常量 / `wxAPI` / `payResult` / 初始化块 / `payWechat` / `payAlipay` / 4 个 JS 桥接方法 / `onDestroy` 里的 detach），`MEDIA_KEY` 清空为待注入；Manifest 删 `.WXPayEntryActivity` 注册；build.gradle 删 `com.tencent.mm.opensdk:wechat-sdk-android`；`js/shop.js` 用 arcade 已验证的守卫改写（**PAY_ENABLED=false 保留广告**）
+- 文档：`android/SETUP.md` 删掉整段微信/支付宝 AppID 配置与桥接表里的支付行，补入「签名密钥本地生成」步骤与「支付已移除」说明
+- `.gitignore` 加固：`*keystore`/`*jks`/`keystore.properties`/`.env`/`.env.example`/`server/`/`*.apk`/`*.aab`/`android/app/build/`/`android/.gradle/`
+- 历史：`filter-branch` 从**全部 17 个提交**移除上述路径 → 删 refs/original 与远端跟踪引用 → `gc --prune=now`（.git 46MB→12MB）→ 强推 → **删除 2 个 dependabot 分支**（它们仍指向旧历史，拖着 keystore）
+- 复核：**全新克隆** → 敏感路径对象 **0**、密钥值命中 **0**、工作区敏感文件 **0**、游戏关键文件 3/3 齐全
+
+### taptap-game 同步处理
+删 `server/`（+ `.env.example`）+ 历史改写 + 强推 → 全新克隆复核 0/0/0。
+
+### 对 arcade 的影响：漂移登记已更新
+`starcore-merge-h5/js/shop.js` 两侧现在**只差广告开关**（源仓 `AD_ENABLED=true` 保留独立发行版的激励广告；arcade `false`）。登记表的 arcade/repo 两侧哈希都已刷新，`sync-check` 回到 **意外差异 0 · 上游待合并 0**。
+
+### 仍需本人处理（我代办不了）
+1. **TapTap 退出登录一次** —— 让上一轮那串后台会话 cookie 失效（历史已清，但 cookie 值本身曾公开且仍可用）
+2. **旧签名密钥视为已泄露** —— 此前用它签过的一切 APK 不要再分发；新密钥按 `android/SETUP.md` 新增的步骤本地生成
+3. **MEDIA_KEY 需本地注入** —— Android 壳的 TapADN 广告在注入前不工作
+4. **TapTap 后台旧开发版本包体** —— 仓库里删掉的 5 个旧 zip 可能仍躺在后台包体库，需手动删除（属账号操作）
+
+### 教训（已写进 HANDOFF）
+公开仓库里的三样东西等价于「把钥匙挂在门上」：**签名密钥 + 其口令**、**平台后台会话 cookie**、**第三方平台密钥（广告/支付）**。它们都不该进版本控制，且**一旦进过就必须假定已泄露**——清历史只是补救的一半，另一半是让凭据本身失效。
