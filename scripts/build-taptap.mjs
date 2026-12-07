@@ -28,7 +28,7 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const TARGETS = {
   starcore: {
     id: "starcore", app: "889164", name: "合成星核",
-    ver: "1.5.0", zip: "starcore-merge-h5-taptap",   // 与包库历史命名一致
+    ver: "1.5.1", zip: "starcore-merge-h5-taptap",   // 1.5.0 已作为 V-20261130 上线；1.5.1 = 简体中文文案 + 去广告域外联
     prefix: "starcoremerge/",
     files: [
       "index.html", "manifest.json", "sw.js",
