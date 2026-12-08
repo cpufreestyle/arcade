@@ -601,3 +601,10 @@ D. 只在简介删掉内购字样 → **不可行**，包体真有 IAP，属虚�
 - `js/shop.js` 两侧哈希已重算（arcade `ded53bda…` / repo `f4f69e6d…`），唯一差异回到只有 `AD_ENABLED`；
 - `index.html` 的登记项**已删除**：源仓 `5f08a8a` 之后两边完全一致，index.html 从「已批准差异」变「一致」；
 - `sync-check` 结果：starcore **一致 9 · 意外差异 0 · 已批准差异 1 · 上游待合并 0**，match3 一致 7 · 已批准 1 → **无漂移**。
+
+## 2026-12-08 续三：v1.5.2 已打包 + Dependabot 7 → 0
+- **顺带发现**：删掉 `server/` 之后，根 `package.json` 已成孤儿——`main` 指向被删的 `server/index.js`，`start/dev/init:db/install:server` 全部指向不存在的文件，6 个依赖在代码里 **0 处引用**（`scripts/` 只用 `node:` 内置，`js/` 是纯浏览器脚本）。GitHub 那 7 个告警（proxy-addr critical、follow-redirects×2 + compression high、qs×2 + uuid medium）**全部来自这些已死依赖的传递树**。
+- 处置：清空 dependencies、删除失效脚本、重建 `package-lock.json`（零依赖）、description 不再声称"含真实广告与支付系统"、新增 `sync:android` / `check:android`。**GitHub 重扫后告警数 7 → 0** ✓
+- 发布准备：`package.json:version` 置 **1.5.2**（该字段决定 zip 命名），已产出 `starcore-merge-h5-taptap-v1.5.2.zip`（17 条目 / 166KB / sha256 `f9be0931485029fa…`）。包内自检：`showFallbackAd()` 调用 **0**、`AD_AVAILABLE` 存在、`PAY_ENABLED=false`、无 `qzs.qq.com` 预连接、`AD_CONFIG` 仍为占位空值。
+- 充值渲染复核（防误判）：`js/shop.js:734` 在 `!PAY_ENABLED` 时把小节整体 `display:none` 并 `innerHTML=''`，浏览器实测商店页无充值入口；`COIN_PACKS`/`simulatePayment` 仅剩不可达定义。
+- ⚠️ **线上仍是旧包**：889164 的 v1.5.0（线上）与 v1.5.1 都带着"5 秒白送 20💎 无上限"，要消除必须上传 v1.5.2 并走完提审——而提审卡在那 3 项资质上。
