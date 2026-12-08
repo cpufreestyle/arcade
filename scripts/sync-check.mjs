@@ -42,17 +42,13 @@ const SANCTIONED = {
     doc: "TAPTAP_SYNC.md"
   },
   "cpufreestyle/starcore-merge-h5:js/shop.js": {
-    arcade: "6f2f80fca2f598b15a015e4a95df1684",
-    repo:   "523ceeb95967701e11dfa0b479cecad4",   // starcore-merge-h5/js/shop.js 实测值（源仓已同步关支付）
-    why: "两侧均 PAY_ENABLED=false（无版号无支付资质，去掉假的「支付成功」弹窗）；唯一差异是 AD_ENABLED：arcade=false 关掉无上限的假广告刷币入口，源仓=true 保留独立发行版的激励广告",
-    doc: "TAPTAP_SYNC.md"
-  },
-  "cpufreestyle/starcore-merge-h5:index.html": {
-    arcade: "ae0fb214fec42d5a00235b0690194f82",
-    repo:   "6d129ceefa544eb4fea4aa121267baae",
-    why: "arcade 内移除对广告域 qzs.qq.com 的 dns-prefetch / preconnect（广告已关，避免无谓外联）",
+    arcade: "ded53bdaaa3c4fc1117a9a9ed20d3eb8",
+    repo:   "f4f69e6dbb365be113af0678992d4b0a",   // 2026-12-08 删除假广告分支后重算
+    why: "两侧均已删除 showFallbackAd 假广告分支且 PAY_ENABLED=false；唯一差异是 AD_ENABLED：源仓=true（独立发行版，靠 AD_AVAILABLE 判定真广告才显示入口），arcade=false（合集不接广告 SDK）",
     doc: "TAPTAP_SYNC.md"
   }
+  // 注：index.html 曾有「arcade 移除 qzs.qq.com 预连接」的差异登记；
+  // 源仓库 5f08a8a 之后两侧完全一致，故该条目已删除（2026-12-08）。
 };
 
 

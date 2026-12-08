@@ -581,3 +581,23 @@ D. 只在简介删掉内购字样 → **不可行**，包体真有 IAP，属虚�
 - **源码实测（写隐私声明的依据）**：`API_BASE: ''`（shop.js:30，:291 空值 return）+ `AD_CONFIG` 两个 ID 为空（index.html:256 → `configured=false`，`showRewardAd()` 直接返回 false，**不会加载 qzs.qq.com 脚本**）→ 两款游戏**完全不联网、不申请权限、不收集个人信息**，仅 localStorage 存进度；无统计 SDK。
 - **附带发现**：`AD_ENABLED=true` 且广告位未配置时走 `showFallbackAd()`，5 秒假进度条白送 20💎 且无次数上限（≈240💎/分钟，三分钟刷穿商店）。建议上架版一并置 false（arcade 早已如此），未擅自改动。
 - 交付：`TapTap提审资质缺口与补齐方案.md`、`AI内容使用声明_草案.md`、`隐私政策_草案.md`（工作区 outputs）。
+
+## 2026-12-08 续二：假广告删除 + 发现「内嵌副本」漏网
+### 假广告（用户选择：关掉假的 / 支持真实接入）
+没有简单把开关置 false，而是改成**只认真广告**：
+- 新增 `AD_AVAILABLE = AD_ENABLED && (isNative || h5AdConfigured())`，`h5AdConfigured()` 读 `window.AD_CONFIG` 的优量汇 appId/slotId；
+- **整段删除 `showFallbackAd()`**（44 行）——原实现 5 秒假进度条白送 20💎 且无每日上限（≈240💎/分钟，三分钟刷穿商店；离线产出仅 72💎/天）；
+- 原生广告 `failed` 分支不再降级为假广告，直接结束不发奖励；
+- 广告按钮与通行证「广告奖励双倍」文案改用 `AD_AVAILABLE`。
+效果：H5 无广告位 → 入口隐藏、零白送；一旦填真实广告位或跑在注入了 MEDIA_KEY 的原生壳里，广告自动可用。**无需再改代码开关。**
+浏览器实测（本地 http 服务）：页面 0 报错、`adBtn display:none`、商店正常、店内无广告按钮、无充值入口。
+
+### ⚠️ 上次安全清理的漏网之鱼
+`android/app/src/main/assets/web/` 是根目录 web 源码的**手工拷贝**且被 git 跟踪。12-03 那次只改了根目录，导致这份副本**一直停留在移除支付之前**——公开仓库里因此仍带着 `COIN_PACKS`（¥6/¥25/¥50/¥128）与 `simulatePayment()` 假支付弹窗（md5 `3a492ede…` 正是清洗前的版本）。
+本次已同步（`index.html`、`js/shop.js`），并新增 **`scripts/sync-android-assets.mjs`**（支持 `--check`，构建 APK 前必跑）+ SETUP.md 硬性提示，防止再次落后。
+说明：这是**过时代码**而非凭据，不含密钥/cookie，故无需再次改写历史；行为层面两侧均已被 `PAY_ENABLED=false` 守卫（`buyCoins()` 早退 + 充值小节整块隐藏并清空），实测商店页无充值入口。残留的 `simulatePayment` 定义属不可达死代码，如需彻底删净可另行处理。
+
+### arcade 漂移登记
+- `js/shop.js` 两侧哈希已重算（arcade `ded53bda…` / repo `f4f69e6d…`），唯一差异回到只有 `AD_ENABLED`；
+- `index.html` 的登记项**已删除**：源仓 `5f08a8a` 之后两边完全一致，index.html 从「已批准差异」变「一致」；
+- `sync-check` 结果：starcore **一致 9 · 意外差异 0 · 已批准差异 1 · 上游待合并 0**，match3 一致 7 · 已批准 1 → **无漂移**。
